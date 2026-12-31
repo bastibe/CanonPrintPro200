@@ -1,10 +1,12 @@
+import socket
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
-import socket
+
 import pytest
-from canonprint.printer import check, send, ready
+
 from canonprint.ivec import _cmd, _el
 from canonprint.model import Layout, Paper
+from canonprint.printer import check, ready, send
 
 
 def test_local_printer():

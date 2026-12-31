@@ -5,9 +5,10 @@ import socket
 import subprocess
 from tempfile import TemporaryFile
 from urllib.parse import urlsplit
-from .ivec import Chmp, Status, get_status, RAW_PORT, CHMP_PORT, _cmd
+
+from .ivec import CHMP_PORT, RAW_PORT, Chmp, Status, _cmd, get_status
 from .job import write
-from .model import SIZES, MEDIA
+from .model import MEDIA, SIZES
 
 
 def discover():
