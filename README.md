@@ -3,7 +3,8 @@
 **Based on [canoptic-vis/canon-pro300-linux](https://github.com/canoptic-vis/canon-pro300-linux)
 and the [PRO-200 adaptation](https://github.com/bastibe/canon-pro300-linux/tree/pro200).**
 
-CanonPrint is a personal Linux project for printing one photograph per sheet
+CanonPrint is a personal Linux project written by a large language model (LLM).
+It prints one photograph per sheet
 on the Canon PIXMA PRO-200. It combines paper presets, ICC colour management
 and 12-bit SGRaster output. It is independent of Canon.
 
