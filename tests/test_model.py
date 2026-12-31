@@ -1,4 +1,5 @@
 import pytest
+
 from canonprint.model import Layout, Paper
 
 

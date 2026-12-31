@@ -17,6 +17,10 @@ for key, values in re.findall(r'\*CNPaperSize (\S+): "([^"]+)"', ppd):
     else:
         w, h, *edges = map(int, values)
         sizes[key] = {"tag": tag, "w": w, "h": h, "edges": edges, "bleed": False}
+for key, sheet in sizes.items():
+    sheet["manual"] = (
+        f"*UIConstraints: *InputSlot ManualFeed *PageSize {key}\n" not in ppd
+    )
 media = {}
 for m in json.loads((base / "data/media200.json").read_text())["media"]:
     modes = m["modes"].get("color", {}).get("quality", {})

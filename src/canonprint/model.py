@@ -152,3 +152,9 @@ class Geometry:
     @property
     def pixels(self):
         return tuple(v * 600 // 2540 for v in self.area[2:])
+
+
+def validate_job(paper, layout):
+    paper.validate()
+    if paper.feed == "MANUAL03" and not SIZES[layout.size]["manual"]:
+        raise ValueError("This sheet is too small for manual feed")

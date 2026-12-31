@@ -10,7 +10,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "5x7": {
       "tag": "na_5x7_5x7in",
@@ -22,7 +23,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "3.5x5": {
       "tag": "custom_canon_89x127mm",
@@ -34,7 +36,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "127x178mm": {
       "tag": "custom_canon_127x178mm",
@@ -46,7 +49,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "5x5": {
       "tag": "custom_canon_127x127mm",
@@ -58,7 +62,8 @@
         600,
         600
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "8x10": {
       "tag": "custom_canon_203x254mm",
@@ -70,7 +75,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "10x12": {
       "tag": "custom_canon_254x304mm",
@@ -82,7 +88,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "7x10": {
       "tag": "custom_canon_7x10in",
@@ -94,7 +101,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "12x12": {
       "tag": "custom_canon_12x12in",
@@ -106,7 +114,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "Letter": {
       "tag": "na_letter_8.5x11in",
@@ -118,7 +127,8 @@
         500,
         630
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "Legal": {
       "tag": "na_legal_8.5x14in",
@@ -130,7 +140,8 @@
         500,
         630
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "Tabloid": {
       "tag": "na_ledger_11x17in",
@@ -142,7 +153,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "A5": {
       "tag": "iso_a5_148x210mm",
@@ -154,7 +166,8 @@
         500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": false
     },
     "A4": {
       "tag": "iso_a4_210x297mm",
@@ -166,7 +179,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "A3": {
       "tag": "iso_a3_297x420mm",
@@ -178,7 +192,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "329x483mm": {
       "tag": "custom_canon_329x483mm",
@@ -190,7 +205,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "B5": {
       "tag": "jis_b5_182x257mm",
@@ -202,7 +218,8 @@
         500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": false
     },
     "B4": {
       "tag": "jis_b4_257x364mm",
@@ -214,7 +231,8 @@
         500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "Postcard": {
       "tag": "jpn_hagaki_100x148mm",
@@ -226,7 +244,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": false
     },
     "210x594mm": {
       "tag": "custom_canon_210x594mm",
@@ -238,7 +257,8 @@
         500,
         340
       ],
-      "bleed": true
+      "bleed": true,
+      "manual": true
     },
     "Letter.FineArt": {
       "tag": "custom_canon_8.5x11in_blank25mm",
@@ -250,7 +270,8 @@
         2500,
         630
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "A4.FineArt": {
       "tag": "custom_canon_210x297mm_blank25mm",
@@ -262,7 +283,8 @@
         2500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "A3.FineArt": {
       "tag": "custom_canon_297x420mm_blank25mm",
@@ -274,7 +296,8 @@
         2500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "329x483mm.FineArt": {
       "tag": "custom_canon_329x483mm_blank25mm",
@@ -286,7 +309,8 @@
         2500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "Tabloid.FineArt": {
       "tag": "custom_canon_11x17in_blank25mm",
@@ -298,7 +322,8 @@
         2500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     },
     "210x594mm.FineArt": {
       "tag": "custom_canon_210x594mm_blank25mm",
@@ -310,7 +335,8 @@
         2500,
         340
       ],
-      "bleed": false
+      "bleed": false,
+      "manual": true
     }
   },
   {

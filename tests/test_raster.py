@@ -1,5 +1,6 @@
 import numpy as np
-from canonprint.raster import planes, encode
+
+from canonprint.raster import encode, planes
 
 
 def test_transfers():

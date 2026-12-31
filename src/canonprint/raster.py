@@ -2,6 +2,7 @@
 
 import ctypes as c
 from pathlib import Path
+
 import numpy as np
 
 START = b"\x1b%-12345X\x1b%0A\x1bE"
