@@ -1,5 +1,11 @@
 # CanonPrint PRO-200
 
+**Based on [canoptic-vis/canon-pro300-linux](https://github.com/canoptic-vis/canon-pro300-linux)
+and the [PRO-200 adaptation](https://github.com/bastibe/canon-pro300-linux/tree/pro200).**
+CanonPrint adapts the driver's IVEC job commands and CHMP printer communication
+and uses the PRO-200 paper and media data from that work. It adds a standalone
+photo layout interface and a 12-bit SGRaster encoder.
+
 Independent Linux photo printing application for the Canon PIXMA PRO-200.
 One image per sheet, paper presets, ICC colour management and native
 12-bit SGRaster output. Unaffiliated with Canon.
@@ -8,15 +14,6 @@ The renderer operates offline. Only an explicitly confirmed print may
 transmit image data. No CUPS queue is required.
 
 ## Start
-
-In this working copy the virtual environment and native encoder have already
-been built. Run from the project directory.
-
-    .venv/bin/canonprint
-
-To open the comparison photograph directly with the reference layout, run
-
-    .venv/bin/canonprint ~/Downloads/DSCF2768.jpg --size 4x6 --borderless --fit Fill
 
 Opening the app, previewing, soft proofing and saving a job are offline.
 There is no automatic connection or command-line send option.
@@ -28,8 +25,14 @@ the compiled encoder alongside it.
 
     uv sync --locked
     make
-    .venv/bin/canonprint --help
-    .venv/bin/pytest -q
+    .venv/bin/canonprint
+
+To open a photograph with the reference layout, run
+
+    .venv/bin/canonprint photo.jpg --size 4x6 --borderless --fit Fill
+
+Run the offline tests with `.venv/bin/pytest -q`. Optionally run
+`make desktop` to add a user-local launcher for this checkout.
 
 The app prefers Wayland when WAYLAND_DISPLAY is set. X11 needs Qt's xcb
 runtime dependencies. Discovery optionally uses ippfind. A manual hostname
@@ -122,7 +125,9 @@ and installed Hahnemühle profile as Canon Professional Print & Layout.
   values and ordering, and a 2488 × 3710 raster at 600 dpi. Mean absolute
   RGB channel differences against the Mac raster were 2.38, 1.87 and 1.87
   on a 0–255 scale. These are printer RGB values, not perceptual colour
-  differences. Physical output from this application remains unverified.
+  differences. In a subsequent physical comparison on the PRO-200,
+  the photographer found the Linux and macOS prints visually identical.
+  This result applies to the tested photograph, paper and settings.
 
 GPL-3.0-or-later. The IVEC and CHMP primitives in ivec.py are adapted from
 canon-pro300-linux under GPL-2.0-or-later. The checked-in device table
