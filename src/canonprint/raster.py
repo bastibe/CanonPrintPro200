@@ -53,7 +53,7 @@ def encode(rows, width):
                 yield bytes(data[:65536])
                 del data[:65536]
         prev = row
-    if data:
-        yield bytes(data)
-    yield END
+    data.extend(END)
+    for pos in range(0, len(data), 65536):
+        yield bytes(data[pos : pos + 65536])
     yield EXIT

@@ -47,8 +47,18 @@ def button(text, action):
     return b
 
 
+class Choice(W.QComboBox):
+    def wheelEvent(self, event):
+        event.ignore()
+
+
+class Measurement(W.QDoubleSpinBox):
+    def wheelEvent(self, event):
+        event.ignore()
+
+
 def combo(items, current=None):
-    b = W.QComboBox()
+    b = Choice()
     b.addItems(list(items))
     if current:
         b.setCurrentText(current)
@@ -67,7 +77,7 @@ def line(*widgets):
 
 
 def number(value, lo=0, hi=1000, suffix=" mm"):
-    n = W.QDoubleSpinBox()
+    n = Measurement()
     n.setRange(lo, hi)
     n.setSuffix(suffix)
     n.setDecimals(1)
@@ -127,6 +137,14 @@ class Window(W.QMainWindow):
 
         f = section("Paper preset")
         self.recipes = list(papers())
+        self.saved_paths = self.settings.value("presets", [], type=list)
+        for saved in self.saved_paths:
+            try:
+                recipe = Paper.load(saved)
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                continue
+            if recipe not in self.recipes:
+                self.recipes.append(recipe)
         if paper not in self.recipes:
             self.recipes.append(paper)
         self.preset = combo([p.name for p in self.recipes])
@@ -212,7 +230,7 @@ class Window(W.QMainWindow):
             )
         )
         self.media.currentIndexChanged.connect(self.update_media)
-        self.preset.currentIndexChanged.connect(self.apply_preset)
+        self.preset.activated.connect(self.apply_preset)
         self.apply_preset()
         for w in (
             self.sheet_size,
@@ -319,13 +337,12 @@ class Window(W.QMainWindow):
         for w in (self.browse, self.profile, self.intent, self.bpc):
             w.setEnabled(p.mode == "ICC")
         self.profile.setToolTip(p.profile)
-        if (
-            self.photo
-            and self.proof.isChecked()
-            and self.proofed
-            and self.proof_recipe != p
-        ):
-            self.notice.setText("Soft proof settings changed • Refreshing preview")
+        modified = p != self.recipes[self.preset.currentIndex()]
+        self.preset.setToolTip(
+            "Preset modified • Save as a new paper to keep changes"
+            if modified
+            else p.name
+        )
         self.proof.setEnabled(p.mode == "ICC" and not self.busy and bool(self.photo))
         self.save.setEnabled(False)
         self.print_button.setEnabled(False)
@@ -336,6 +353,10 @@ class Window(W.QMainWindow):
             self.view.show_photo(self.im, g, l)
             validate_job(p, l)
             text = f"{g.photo[2] / 100:.1f} × {g.photo[3] / 100:.1f} mm photo   ·   {g.ppi:.0f} ppi   ·   600 dpi / RGB12   ·   {p.mode}"
+            if modified:
+                text += "   ·   Modified preset"
+            if self.proof.isChecked() and self.proof_recipe != p:
+                text += "   ·   Refresh soft proof"
             if g.ppi < 200:
                 text += "   ·   Low source resolution"
             if g.photo[2] > g.clip[2] + 1 or g.photo[3] > g.clip[3] + 1:
@@ -351,10 +372,19 @@ class Window(W.QMainWindow):
             self.summary.setText(str(e))
             self.view.show_photo(self.im, None, l)
 
-    def add_recipe(self, p):
-        self.recipes.append(p)
-        self.preset.addItem(p.name)
-        self.preset.setCurrentIndex(len(self.recipes) - 1)
+    def add_recipe(self, p, path):
+        if path not in self.saved_paths:
+            self.saved_paths.append(path)
+            self.settings.setValue("presets", self.saved_paths)
+        if p not in self.recipes:
+            self.recipes.append(p)
+            self.preset.addItem(p.name)
+        idx = self.recipes.index(p)
+        if self.preset.currentIndex() == idx:
+            self.apply_preset()
+        else:
+            self.preset.setCurrentIndex(idx)
+            self.apply_preset()
 
     def import_paper(self):
         path, _ = W.QFileDialog.getOpenFileName(
@@ -362,7 +392,7 @@ class Window(W.QMainWindow):
         )
         if path:
             try:
-                self.add_recipe(Paper.load(path))
+                self.add_recipe(Paper.load(path), path)
             except (OSError, ValueError, TypeError, KeyError, AttributeError) as e:
                 self.notice.setText(f"Invalid preset • {e}")
 
@@ -379,7 +409,7 @@ class Window(W.QMainWindow):
                     raise ValueError("Choose a .toml filename")
                 p = replace(self.paper(), name=Path(path).stem)
                 p.save(path)
-                self.add_recipe(p)
+                self.add_recipe(p, path)
             except (ValueError, OSError) as e:
                 self.notice.setText(str(e))
 
@@ -455,7 +485,19 @@ class Window(W.QMainWindow):
 
         def show(st):
             inks = "   ".join(f"{i.color} {i.level}%" for i in st.inks)
-            self.info.setText(f"{st.status} {st.detail} {st.support_code}\n{inks}")
+            trays = []
+            for tray, fields in st.current_paper.items():
+                key = fields.get("current_custom_papertype") or fields.get(
+                    "currentpapertype", ""
+                )
+                medium = next((k for k, m in MEDIA.items() if m["uuid"] == key), key)
+                tag = fields.get("currentpapersize", "")
+                size = next((k for k, m in SIZES.items() if m["tag"] == tag), tag)
+                name = {"inputbin_p1": "Top", "inputbin_p2": "Manual"}.get(tray, tray)
+                trays.append(f"{name} • {size} {medium}")
+            self.info.setText(
+                "\n".join([f"{st.status} {st.detail} {st.support_code}", inks, *trays])
+            )
             self.settings.setValue("host", host)
             try:
                 printer.ready(st, self.paper(), self.layout_spec())
@@ -571,6 +613,10 @@ class Window(W.QMainWindow):
 
 
 def run(path, paper, layout):
+    import os
+
+    if os.environ.get("WAYLAND_DISPLAY"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = W.QApplication([])
     app.setStyle("Fusion")
     app.setStyleSheet("""

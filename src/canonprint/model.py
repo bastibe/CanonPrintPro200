@@ -30,6 +30,12 @@ class Paper:
     mode: str = "ICC"
 
     def validate(self):
+        if any(
+            not isinstance(value, str)
+            for k, value in asdict(self).items()
+            if k != "bpc"
+        ):
+            raise ValueError("Invalid preset fields")
         m = MEDIA[self.media]
         if self.feed not in m["feeds"] or self.quality not in m["quality"]:
             raise ValueError("Unsupported feed or quality")
