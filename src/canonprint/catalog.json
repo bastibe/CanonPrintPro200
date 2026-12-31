@@ -1,0 +1,459 @@
+[
+  {
+    "4x6": {
+      "tag": "na_index-4x6_4x6in",
+      "w": 10160,
+      "h": 15240,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "5x7": {
+      "tag": "na_5x7_5x7in",
+      "w": 12700,
+      "h": 17780,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "3.5x5": {
+      "tag": "custom_canon_89x127mm",
+      "w": 8900,
+      "h": 12700,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "127x178mm": {
+      "tag": "custom_canon_127x178mm",
+      "w": 12700,
+      "h": 17800,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "5x5": {
+      "tag": "custom_canon_127x127mm",
+      "w": 12700,
+      "h": 12700,
+      "edges": [
+        600,
+        600,
+        600,
+        600
+      ],
+      "bleed": true
+    },
+    "8x10": {
+      "tag": "custom_canon_203x254mm",
+      "w": 20320,
+      "h": 25400,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "10x12": {
+      "tag": "custom_canon_254x304mm",
+      "w": 25400,
+      "h": 30480,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "7x10": {
+      "tag": "custom_canon_7x10in",
+      "w": 17780,
+      "h": 25400,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "12x12": {
+      "tag": "custom_canon_12x12in",
+      "w": 30480,
+      "h": 30480,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "Letter": {
+      "tag": "na_letter_8.5x11in",
+      "w": 21590,
+      "h": 27940,
+      "edges": [
+        300,
+        640,
+        500,
+        630
+      ],
+      "bleed": true
+    },
+    "Legal": {
+      "tag": "na_legal_8.5x14in",
+      "w": 21590,
+      "h": 35560,
+      "edges": [
+        300,
+        640,
+        500,
+        630
+      ],
+      "bleed": false
+    },
+    "Tabloid": {
+      "tag": "na_ledger_11x17in",
+      "w": 27940,
+      "h": 43180,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "A5": {
+      "tag": "iso_a5_148x210mm",
+      "w": 14800,
+      "h": 21000,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": false
+    },
+    "A4": {
+      "tag": "iso_a4_210x297mm",
+      "w": 21000,
+      "h": 29700,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "A3": {
+      "tag": "iso_a3_297x420mm",
+      "w": 29700,
+      "h": 42000,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "329x483mm": {
+      "tag": "custom_canon_329x483mm",
+      "w": 32900,
+      "h": 48300,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "B5": {
+      "tag": "jis_b5_182x257mm",
+      "w": 18200,
+      "h": 25700,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": false
+    },
+    "B4": {
+      "tag": "jis_b4_257x364mm",
+      "w": 25700,
+      "h": 36400,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": false
+    },
+    "Postcard": {
+      "tag": "jpn_hagaki_100x148mm",
+      "w": 10000,
+      "h": 14800,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "210x594mm": {
+      "tag": "custom_canon_210x594mm",
+      "w": 21000,
+      "h": 59400,
+      "edges": [
+        300,
+        340,
+        500,
+        340
+      ],
+      "bleed": true
+    },
+    "Letter.FineArt": {
+      "tag": "custom_canon_8.5x11in_blank25mm",
+      "w": 21590,
+      "h": 27940,
+      "edges": [
+        2500,
+        640,
+        2500,
+        630
+      ],
+      "bleed": false
+    },
+    "A4.FineArt": {
+      "tag": "custom_canon_210x297mm_blank25mm",
+      "w": 21000,
+      "h": 29700,
+      "edges": [
+        2500,
+        340,
+        2500,
+        340
+      ],
+      "bleed": false
+    },
+    "A3.FineArt": {
+      "tag": "custom_canon_297x420mm_blank25mm",
+      "w": 29700,
+      "h": 42000,
+      "edges": [
+        2500,
+        340,
+        2500,
+        340
+      ],
+      "bleed": false
+    },
+    "329x483mm.FineArt": {
+      "tag": "custom_canon_329x483mm_blank25mm",
+      "w": 32900,
+      "h": 48300,
+      "edges": [
+        2500,
+        340,
+        2500,
+        340
+      ],
+      "bleed": false
+    },
+    "Tabloid.FineArt": {
+      "tag": "custom_canon_11x17in_blank25mm",
+      "w": 27940,
+      "h": 43180,
+      "edges": [
+        2500,
+        340,
+        2500,
+        340
+      ],
+      "bleed": false
+    },
+    "210x594mm.FineArt": {
+      "tag": "custom_canon_210x594mm_blank25mm",
+      "w": 21000,
+      "h": 59400,
+      "edges": [
+        2500,
+        340,
+        2500,
+        340
+      ],
+      "bleed": false
+    }
+  },
+  {
+    "Photo Paper Plus Glossy II A": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002067",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "1": "CN_PRO-200_S1_PhotoPaperPlusGlossyIIA.icc",
+        "2": "CN_PRO-200_S1_PhotoPaperPlusGlossyIIA.icc"
+      }
+    },
+    "Photo Paper Pro Platinum": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000000129",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "1": "CN_PRO-200_S1_PhotoPaperProPlatinum.icc",
+        "2": "CN_PRO-200_S1_PhotoPaperProPlatinum.icc"
+      }
+    },
+    "Photo Paper Pro Luster": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002005",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "1": "CN_PRO-200_S1_PhotoPaperProLuster.icc",
+        "2": "CN_PRO-200_S1_PhotoPaperProLuster.icc"
+      }
+    },
+    "Photo Paper Plus Semi-gloss": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-0000000000CC",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "1": "CN_PRO-200_S1_PhotoPaperPlusSemi-gloss.icc",
+        "2": "CN_PRO-200_S1_PhotoPaperPlusSemi-gloss.icc"
+      }
+    },
+    "Glossy Photo Paper A": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002089",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_GlossyPhotoPaperA.icc"
+      }
+    },
+    "Photo Paper Pro Crystal Grade": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002091",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "1": "CN_PRO-200_S1_PhotoPaperProCrystalGrade.icc",
+        "2": "CN_PRO-200_S1_PhotoPaperProCrystalGrade.icc"
+      }
+    },
+    "Lightweight Photo Paper": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-00000000015D",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_LightweightPhotoPaper-P.icc"
+      }
+    },
+    "Heavyweight Photo Paper": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-00000000015E",
+      "feeds": [
+        "MANUAL03"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_HeavyweightPhotoPaper-P.icc"
+      }
+    },
+    "Premium Fine Art Rough": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002090",
+      "feeds": [
+        "MANUAL03"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_PremiumFineArtRough.icc"
+      }
+    },
+    "Photo Paper Pro Premium Matte A": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000002066",
+      "feeds": [
+        "MANUAL03"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_PhotoPaperProPremiumMatteA.icc"
+      }
+    },
+    "Heavyweight Fine Art Paper": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000000153",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_HeavyweightFineArtPaper-P.icc"
+      }
+    },
+    "Extra Heavyweight Fine Art Paper": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000000154",
+      "feeds": [
+        "MANUAL03"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_ExtraHeavyweightFineArtPaper-P.icc"
+      }
+    },
+    "Canvas": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000004005",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_Canvas-P.icc"
+      }
+    },
+    "Japanese Paper Washi": {
+      "uuid": "custom-media-type-canon-00000000-0000-0000-0000-000000000160",
+      "feeds": [
+        "MANUAL03",
+        "AUTO"
+      ],
+      "quality": {
+        "2": "CN_PRO-200_S1_JapanesePaperWashi-P.icc"
+      }
+    }
+  }
+]
