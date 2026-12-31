@@ -16,7 +16,15 @@ def cmd(op, **fields):
                 "<ivec:color_adjustment>"
                 + "".join(
                     f'<ivec:color_adjustment_item name="{item}">0</ivec:color_adjustment_item>'
-                    for item in ["cyan", "magenta", "yellow", "brightness", "contrast", "tone_x", "tone_y"]
+                    for item in [
+                        "cyan",
+                        "magenta",
+                        "yellow",
+                        "brightness",
+                        "contrast",
+                        "tone_x",
+                        "tone_y",
+                    ]
                 )
                 + "</ivec:color_adjustment>"
             )
