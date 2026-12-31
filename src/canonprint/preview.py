@@ -29,21 +29,12 @@ def thumbnail(path, proof=None):
 
 class Preview(QWidget):
     moved = Signal(tuple)
-    opened = Signal(str)
 
     def __init__(self):
         super().__init__()
         self.setMinimumSize(360, 300)
         self.image = self.geometry_data = self.drag = None
-        self.setAcceptDrops(True)
         self.setCursor(Qt.OpenHandCursor)
-
-    def dragEnterEvent(self, e):
-        if e.mimeData().hasUrls() and e.mimeData().urls()[0].isLocalFile():
-            e.acceptProposedAction()
-
-    def dropEvent(self, e):
-        self.opened.emit(e.mimeData().urls()[0].toLocalFile())
 
     def mousePressEvent(self, e):
         if self.geometry_data:
@@ -62,8 +53,8 @@ class Preview(QWidget):
         g = self.geometry_data
 
         def move(i, d):
-            travel = (g.clip[i + 2] - g.photo[i + 2]) * self.scale
-            return max(-1, min(1, pan[i] + 2 * d / travel)) if abs(travel) > 0.1 else 0
+            travel = g.travel(i) * self.scale
+            return max(-1, min(1, pan[i] + d / travel))
 
         self.moved.emit((move(0, delta.x()), move(1, delta.y())))
 

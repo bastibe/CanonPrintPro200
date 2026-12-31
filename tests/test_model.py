@@ -23,3 +23,19 @@ def test_preset(tmp_path):
     p = Paper(name='New "paper"', profile="", mode="Printer")
     p.save(tmp_path / "p.toml")
     assert Paper.load(tmp_path / "p.toml") == p
+
+
+@pytest.mark.parametrize("orientation", ["Portrait", "Landscape"])
+@pytest.mark.parametrize("fit", ["Fit", "Fill"])
+def test_sheet_centre_and_pan(orientation, fit):
+    from dataclasses import replace
+
+    layout = Layout(borderless=True, orientation=orientation, fit=fit)
+    g = layout.geometry(1620, 1080)
+    moved = replace(layout, pan=(0.1, -0.1)).geometry(1620, 1080)
+    for i, offset in enumerate((0.1, -0.1)):
+        assert g.photo[i] + g.photo[i + 2] / 2 == pytest.approx(g.sheet[i] / 2)
+        assert moved.photo[i] - g.photo[i] == pytest.approx(offset * g.travel(i))
+    if orientation == "Landscape":
+        assert not g.white_edges
+        assert moved.white_edges

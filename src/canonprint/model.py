@@ -132,8 +132,18 @@ class Layout:
         ):
             raise ValueError("Invalid placement")
         pw, ph = iw * scale, ih * scale
-        x = ml + (cw - pw) * (1 + self.pan[0]) / 2
-        y = mt + (ch - ph) * (1 + self.pan[1]) / 2
+
+        # Centre on the visible sheet inside the margins. The printer's
+        # asymmetric overhang is extra raster space, not visible paper.
+        def position(start, end, length, photo, offset):
+            low = max(0, start)
+            high = length - max(0, end)
+            if high <= low:
+                raise ValueError("Margins leave no visible image")
+            return (low + high - photo) / 2 + offset * max(photo, high - low) / 2
+
+        x = position(ml, mr, w, pw, self.pan[0])
+        y = position(mt, mb, h, ph, self.pan[1])
         return Geometry(
             area,
             landscape,
@@ -154,6 +164,19 @@ class Geometry:
     clip: tuple
     photo: tuple
     ppi: float
+
+    def travel(self, axis):
+        start = self.clip[axis]
+        visible = min(self.sheet[axis], start + self.clip[axis + 2]) - max(0, start)
+        return max(visible, self.photo[axis + 2]) / 2
+
+    @property
+    def white_edges(self):
+        for i, length in enumerate(self.sheet):
+            for rect in (self.photo, self.clip):
+                if rect[i] > 0.01 or rect[i] + rect[i + 2] < length - 0.01:
+                    return True
+        return False
 
     @property
     def pixels(self):

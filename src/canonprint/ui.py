@@ -117,7 +117,7 @@ class Window(W.QMainWindow):
         outer.addLayout(body, 1)
         self.view = Preview()
         self.view.moved.connect(self.move_photo)
-        self.view.opened.connect(self.open_photo)
+        self.setAcceptDrops(True)
         body.addWidget(self.view, 1)
         side = W.QScrollArea()
         side.setWidgetResizable(True)
@@ -231,6 +231,9 @@ class Window(W.QMainWindow):
         )
         self.media.currentIndexChanged.connect(self.update_media)
         self.preset.activated.connect(self.apply_preset)
+        # Let the main window handle file drops even over editable controls.
+        for edit in self.findChildren(W.QLineEdit):
+            edit.setAcceptDrops(False)
         self.apply_preset()
         for w in (
             self.sheet_size,
@@ -361,8 +364,8 @@ class Window(W.QMainWindow):
                 text += "   ·   Low source resolution"
             if g.photo[2] > g.clip[2] + 1 or g.photo[3] > g.clip[3] + 1:
                 text += "   ·   Cropped"
-            if l.borderless and (l.fit != "Fill" or any(l.margins)):
-                text += "   ·   Check for white edges"
+            if l.borderless and g.white_edges:
+                text += "   ·   White edges on sheet"
             self.summary.setText(text)
             self.save.setEnabled(not self.busy)
             self.print_button.setEnabled(
@@ -420,6 +423,28 @@ class Window(W.QMainWindow):
         if path:
             self.profile.setText(path)
             self.colour_changed()
+
+    def dropped_photo(self, event):
+        urls = event.mimeData().urls()
+        if self.busy or len(urls) != 1 or not urls[0].isLocalFile():
+            return None
+        path = Path(urls[0].toLocalFile())
+        if (
+            path.suffix.lower() in {".jpg", ".jpeg", ".png", ".tiff", ".tif"}
+            and path.is_file()
+        ):
+            return str(path)
+        return None
+
+    def dragEnterEvent(self, event):
+        if self.dropped_photo(event):
+            event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        path = self.dropped_photo(event)
+        if path:
+            event.acceptProposedAction()
+            self.open_photo(path)
 
     def choose(self):
         path, _ = W.QFileDialog.getOpenFileName(
@@ -536,6 +561,8 @@ class Window(W.QMainWindow):
             msg += (
                 f"{Path(p.profile).name}\n{p.intent} • BPC {'on' if p.bpc else 'off'}\n"
             )
+        if l.borderless and l.geometry(*self.dims).white_edges:
+            msg += "\nWarning • The photo leaves white edges on this sheet.\n"
         msg += "\nConfirm the printer, loaded paper and orientation. Sending cannot be undone."
         answer = W.QMessageBox.question(
             self,
@@ -624,7 +651,8 @@ def run(path, paper, layout):
     QGroupBox::title {subcontrol-origin:margin;left:12px;padding:0 6px;}
     QPushButton,QComboBox,QLineEdit,QDoubleSpinBox {min-height:26px;}
     QPushButton {padding:2px 9px;}
-    QPushButton#primary:enabled {background:#176659;color:white;border:1px solid #18594d;border-radius:5px;padding:4px 24px;font-weight:bold;}
+    QPushButton#primary {min-width:6em;padding:4px 12px;font-weight:bold;border:1px solid palette(mid);border-radius:5px;}
+    QPushButton#primary:enabled {background:#176659;color:white;border-color:#18594d;}
     """)
     window = Window(path, paper, layout)
     window.show()
