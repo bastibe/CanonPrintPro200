@@ -2,27 +2,27 @@
 
 **Based on [canoptic-vis/canon-pro300-linux](https://github.com/canoptic-vis/canon-pro300-linux)
 and the [PRO-200 adaptation](https://github.com/bastibe/canon-pro300-linux/tree/pro200).**
+
+CanonPrint is a personal Linux project for printing one photograph per sheet
+on the Canon PIXMA PRO-200. It combines paper presets, ICC colour management
+and 12-bit SGRaster output. It is independent of Canon.
+
+![CanonPrint showing a bordered 4×6 photo with the Hahnemühle Photo Luster preset](docs/canonprint.png)
+
 CanonPrint adapts the driver's IVEC job commands and CHMP printer communication
-and uses the PRO-200 paper and media data from that work. It adds a standalone
-photo layout interface and a 12-bit SGRaster encoder.
+and uses the PRO-200 paper and media data from that work. It prints directly
+over the network. Preview, soft proofing and job export work offline.
+Sending a photo requires explicit confirmation.
 
-Independent Linux photo printing application for the Canon PIXMA PRO-200.
-One image per sheet, paper presets, ICC colour management and native
-12-bit SGRaster output. Unaffiliated with Canon.
+## Run from source
 
-The renderer operates offline. Only an explicitly confirmed print may
-transmit image data. No CUPS queue is required.
+You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), make,
+GCC or Clang, the Little CMS 2 runtime (`liblcms2.so.2`) and the system
+libraries for Qt on Wayland or X11. The `make` step builds the small C
+encoder alongside the Python code.
 
-## Start
-
-Opening the app, previewing, soft proofing and saving a job are offline.
-There is no automatic connection or command-line send option.
-
-For a new checkout on Linux, use Python 3.12 or newer, uv, make, GCC or Clang,
-the Little CMS 2 runtime (liblcms2.so.2) and the system libraries for Qt
-Wayland or X11. Use an editable checkout so the Python module can find
-the compiled encoder alongside it.
-
+    git clone https://github.com/bastibe/CanonPrintPro200.git
+    cd CanonPrintPro200
     uv sync --locked
     make
     .venv/bin/canonprint
