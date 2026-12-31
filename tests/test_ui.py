@@ -44,3 +44,74 @@ def test_controls(tmp_path, monkeypatch):
     finish()
     assert out.read_bytes().endswith(b"</cmd>\0")
     window.close()
+
+
+def test_drop_pan_and_status(tmp_path, monkeypatch):
+    from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+    from PySide6.QtGui import QDragEnterEvent, QDropEvent
+    from PySide6.QtTest import QTest
+
+    from canonprint.ivec import Ink, Status
+    from canonprint.model import MEDIA
+    from canonprint.ui import printer, style_app
+
+    app = W.QApplication.instance() or W.QApplication([])
+    style_app(app)
+    assert not app.windowIcon().pixmap(64).isNull()
+    path = tmp_path / "photo.JPG"
+    v.Image.black(90, 60, bands=3).copy(interpretation="srgb").write_to_file(str(path))
+    window = Window(None, Paper(mode="Printer"), Layout(borderless=True))
+    window.show()
+    window.host.setText("127.0.0.1")
+    window.settings = type("Fake", (), {"setValue": lambda *args: None})()
+    app.processEvents()
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(path))])
+    for event_type in (QDragEnterEvent, QDropEvent):
+        event = event_type(
+            QPointF(15, 15), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier
+        )
+        app.sendEvent(window, event)
+        assert event.isAccepted()
+    assert window.worker.wait(5000)
+    app.processEvents()
+    assert window.photo == str(path) and window.host.text() == "127.0.0.1"
+    assert not window.host.acceptDrops() and not window.profile.acceptDrops()
+    view = window.view
+    view.repaint()
+    center = view.rect().center()
+    QTest.mousePress(view, Qt.LeftButton, pos=center)
+    QTest.mouseMove(view, center + QPoint(28, 15))
+    QTest.mouseRelease(view, Qt.LeftButton, pos=center + QPoint(28, 15))
+    assert min(window.pan) > 0 and view.geometry_data.white_edges
+    window.move_photo((0, 0))
+    inks = [
+        Ink(c, "", n, "")
+        for c, n in zip(
+            ["M", "PC", "Y", "BK", "GY", "PM", "LGY", "C"],
+            [90, 80, 80, 90, 20, 80, 30, 90],
+            strict=True,
+        )
+    ]
+    tray = {
+        "inputbin_p1": {
+            "current_custom_papertype": MEDIA["Photo Paper Pro Luster"]["uuid"],
+            "currentpapersize": "na_index-4x6_4x6in",
+        }
+    }
+    monkeypatch.setattr(
+        printer, "check", lambda host: Status("idle", "", "", inks, tray, [])
+    )
+    window.status()
+    assert window.worker.wait(5000)
+    app.processEvents()
+    QTest.qWait(40)
+    app.processEvents()
+    assert "Photo Paper Pro Luster" in window.notice.text()
+    assert "Photo Paper Pro Platinum" in window.notice.text()
+    assert window.levels.isVisible()
+    btn = window.print_button
+    assert btn.isEnabled()
+    assert btn.width() >= btn.fontMetrics().horizontalAdvance(btn.text()) + 26
+    assert not window.levels.visibleRegion().isEmpty()
+    window.close()

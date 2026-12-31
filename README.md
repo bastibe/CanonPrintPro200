@@ -37,15 +37,15 @@ or IPv4 address works without it. No CUPS queue or Windows installer is needed.
 
 ## One photograph per page
 
-Open or drop an RGB JPEG, TIFF or PNG. EXIF orientation is applied first.
+Open or drop one RGB JPEG, TIFF or PNG anywhere on the window. EXIF orientation is applied first.
 The renderer accepts 8 or 16 bits per channel, flattens transparency on
 white, resizes with Lanczos3 and processes RGB16 strips before 12-bit output.
 There is no sharpening stage.
 
 * Choose a paper preset, then a size and orientation. Auto follows the rotated photo.
-* Fit preserves the entire image. Fill covers the available rectangle and
+* Fit starts at a scale that fits the entire image. Fill covers the available rectangle and
   permits zooming. Width sets the physical photo width before clipping.
-  Drag to reposition, or use Centre. The dimensions below the preview
+  Drag freely in either direction, or use Centre to align with the visible sheet inside the margins. Moving the image can crop it or expose white edges. The dimensions below the preview
   describe the scaled photograph, including any parts that get cropped.
 * Margins are in millimetres from the visible sheet edges. Zero uses the
   printer limit, including overhang in borderless mode. Positive margins
@@ -100,9 +100,11 @@ status and displays reported inks and trays. Use only a trusted LAN and
 verify the printer address yourself. The protocol is unencrypted and
 capability checks cannot authenticate the model. Print requires a separate
 confirmation for one sheet. Rendering runs first and can be cancelled.
-The app then checks idle state, registered size and custom medium where
-reported, and SGRaster capability over HTTP port 80. Missing tray data
-cannot rule out a mismatch. After transmission begins on TCP 9100, use
+The app then checks idle state and SGRaster capability over HTTP port 80.
+Check status shows ink gauges and registered tray details. Differences from
+the last reported registration are advisory in the print confirmation.
+They do not change your selected paper or prevent submission. Printer-side
+checks remain under the control of the printer. After transmission begins on TCP 9100, use
 the printer panel to stop the job. No retries occur. Sent means the bytes
 were handed to the socket, not that a physical print succeeded.
 
@@ -110,7 +112,7 @@ were handed to the socket, not that a physical print succeeded.
 
 The offline tests use synthetic photos, Qt offscreen and loopback sockets.
 The independent decoder in canon-pro300-linux/tools/decode_sgraster.py
-can read exported jobs. A local comparison used the same 1620 × 1080 JPEG
+can read exported jobs. Before the visible-sheet centering update, a local comparison used the same 1620 × 1080 JPEG
 and installed Hahnemühle profile as Canon Professional Print & Layout.
 
 * Re-encoding the decoded Mac planes reproduced the 19,024,164-byte

@@ -38,18 +38,29 @@ def check(host, port=CHMP_PORT):
         return Status.from_response(reply)
 
 
-def ready(st, p, l):
+def ready(st):
     if st.status != "idle" or any(st.jobs):
         raise RuntimeError(f"Printer is {st.status} {st.detail} {st.support_code}")
+
+
+def registration_note(st, p, l):
+    if not st:
+        return ""
     tray = st.current_paper.get(
         "inputbin_p1" if p.feed == "AUTO" else "inputbin_p2", {}
     )
     size = tray.get("currentpapersize")
     medium = tray.get("current_custom_papertype")
+    notes = []
     if size and size != SIZES[l.size]["tag"]:
-        raise RuntimeError(f"Check registered size ({size})")
+        label = next((k for k, m in SIZES.items() if m["tag"] == size), size)
+        notes.append(f"Size • registered {label}, selected {l.size}")
     if medium and medium != MEDIA[p.media]["uuid"]:
-        raise RuntimeError(f"Check registered paper ({medium})")
+        label = next(
+            (k for k, m in MEDIA.items() if m["uuid"] == medium), "other paper"
+        )
+        notes.append(f"Paper • registered {label}, selected {p.media}")
+    return "\n".join(notes)
 
 
 def send(host, file, port=RAW_PORT):
@@ -68,7 +79,7 @@ def send(host, file, port=RAW_PORT):
 def print_one(host, path, paper, layout, progress):
     with TemporaryFile() as f:
         write(f, path, paper, layout, progress)
-        ready(check(host), paper, layout)
+        ready(check(host))
         with Chmp(host, timeout=6) as connection:
             cap = connection.command(_cmd("GetCapability", "print", "", False))
             if not cap.ok or "SGRaster" not in cap.text(

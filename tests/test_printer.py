@@ -6,7 +6,7 @@ import pytest
 
 from canonprint.ivec import _cmd, _el
 from canonprint.model import Layout, Paper
-from canonprint.printer import check, ready, send
+from canonprint.printer import check, ready, registration_note, send
 
 
 def test_local_printer():
@@ -45,16 +45,16 @@ def test_local_printer():
 
         task = pool.submit(fake)
         st = check(*addr)
-        ready(st, Paper(), Layout())
+        ready(st)
         data = b"test" * 40000
         send(addr[0], BytesIO(data), addr[1])
         assert task.result() == data
         st.current_paper = {"inputbin_p1": {"currentpapersize": "A4"}}
-        with pytest.raises(RuntimeError):
-            ready(st, Paper(), Layout())
+        ready(st)
+        assert "registered A4" in registration_note(st, Paper(), Layout())
         st.status = "processing"
         with pytest.raises(RuntimeError):
-            ready(st, Paper(), Layout())
+            ready(st)
 
 
 def test_complete_offline_submission(tmp_path, monkeypatch):

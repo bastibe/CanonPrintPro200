@@ -3,9 +3,11 @@ from pathlib import Path
 from threading import Event
 
 from PySide6 import QtWidgets as W
-from PySide6.QtCore import QSettings, Qt, QThread, Signal
+from PySide6.QtCore import QSettings, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QIcon
 
 from . import job, printer
+from .indicators import InkLevels
 from .model import (
     EXTENSIONS,
     FEEDS,
@@ -119,7 +121,7 @@ class Window(W.QMainWindow):
         self.view.moved.connect(self.move_photo)
         self.setAcceptDrops(True)
         body.addWidget(self.view, 1)
-        side = W.QScrollArea()
+        self.side = side = W.QScrollArea()
         side.setWidgetResizable(True)
         side.setFrameShape(W.QFrame.NoFrame)
         side.setFixedWidth(376)
@@ -204,6 +206,9 @@ class Window(W.QMainWindow):
         f.addRow(
             line(button("Discover", self.discover), button("Check status", self.status))
         )
+        self.levels = InkLevels()
+        self.report = None
+        f.addRow(self.levels)
         self.info = label()
         f.addRow(self.info)
         stack.addStretch()
@@ -252,6 +257,7 @@ class Window(W.QMainWindow):
         self.profile.textChanged.connect(self.refresh)
         self.host.textChanged.connect(self.refresh)
         self.host.textChanged.connect(self.info.clear)
+        self.host.textChanged.connect(self.clear_status)
         self.bleed.toggled.connect(self.refresh)
         for n in (self.zoom, self.width_mm):
             n.valueChanged.connect(self.refresh)
@@ -505,11 +511,23 @@ class Window(W.QMainWindow):
 
         self.start("Looking for PRO-200…", lambda _: printer.discover(), found)
 
+    def scroll_status(self):
+        bar = self.side.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+    def clear_status(self):
+        self.report = None
+        self.levels.set_status(None)
+
     def status(self):
+        self.clear_status()
+        self.info.clear()
         host = self.host.text().strip()
 
         def show(st):
-            inks = "   ".join(f"{i.color} {i.level}%" for i in st.inks)
+            self.report = st
+            self.levels.set_status(st)
+            QTimer.singleShot(0, self.scroll_status)
             trays = []
             for tray, fields in st.current_paper.items():
                 key = fields.get("current_custom_papertype") or fields.get(
@@ -521,12 +539,17 @@ class Window(W.QMainWindow):
                 name = {"inputbin_p1": "Top", "inputbin_p2": "Manual"}.get(tray, tray)
                 trays.append(f"{name} • {size} {medium}")
             self.info.setText(
-                "\n".join([f"{st.status} {st.detail} {st.support_code}", inks, *trays])
+                "\n".join(
+                    [part for part in [st.detail, st.support_code, *trays] if part]
+                )
             )
             self.settings.setValue("host", host)
             try:
-                printer.ready(st, self.paper(), self.layout_spec())
-                self.notice.setText("Idle • Check loaded paper before printing")
+                printer.ready(st)
+                self.notice.setText(
+                    printer.registration_note(st, self.paper(), self.layout_spec())
+                    or "Idle • Check loaded paper before printing"
+                )
             except RuntimeError as e:
                 self.notice.setText(str(e))
 
@@ -563,6 +586,9 @@ class Window(W.QMainWindow):
             )
         if l.borderless and l.geometry(*self.dims).white_edges:
             msg += "\nWarning • The photo leaves white edges on this sheet.\n"
+        note = printer.registration_note(self.report, p, l)
+        if note:
+            msg += "\nLast status • advisory only\n" + note + "\n"
         msg += "\nConfirm the printer, loaded paper and orientation. Sending cannot be undone."
         answer = W.QMessageBox.question(
             self,
@@ -645,6 +671,16 @@ def run(path, paper, layout):
     if os.environ.get("WAYLAND_DISPLAY"):
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = W.QApplication([])
+    style_app(app)
+    window = Window(path, paper, layout)
+    window.show()
+    return app.exec()
+
+
+def style_app(app):
+    app.setDesktopFileName("canonprint-pro200")
+    app.setApplicationDisplayName("CanonPrint PRO-200")
+    app.setWindowIcon(QIcon(str(Path(__file__).with_name("canonprint.svg"))))
     app.setStyle("Fusion")
     app.setStyleSheet("""
     QGroupBox {font-weight:600; border:1px solid palette(mid);border-radius:7px;margin-top:12px;padding-top:12px;}
@@ -654,6 +690,3 @@ def run(path, paper, layout):
     QPushButton#primary {min-width:6em;padding:4px 12px;font-weight:bold;border:1px solid palette(mid);border-radius:5px;}
     QPushButton#primary:enabled {background:#176659;color:white;border-color:#18594d;}
     """)
-    window = Window(path, paper, layout)
-    window.show()
-    return app.exec()
