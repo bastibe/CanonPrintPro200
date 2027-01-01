@@ -23,14 +23,14 @@ def rgb16(a):
     return np.rint(65535 * np.clip(encoded(a), 0, 1)).astype("uint16")
 
 
-def proof_correction(y, band):
-    # Exaggerated 30% peak for discrimination, not a production default.
+def proof_correction(y, band, gain=0.30):
+    # Exaggerated peak for discrimination, not a production default.
     small, large = band
     base = blur(y, large)
     detail = blur(y, small) - base
     rms2 = blur(detail**2, large) / (np.maximum(base, 0) + 0.025) ** 2
     gate = rms2 / (rms2 + 0.015**2) / (1 + rms2 / 0.30**2)
-    raw = 0.30 * detail * gate / (9 ** (-1 / 8) - 9 ** (-9 / 8))
+    raw = gain * detail * gate / (9 ** (-1 / 8) - 9 ** (-9 / 8))
     # Cap overshoot relative to local input extrema, not fine texture energy.
     src = v.Image.new_from_array(y)
     low = src.rank(5, 5, 0).numpy()
@@ -38,7 +38,7 @@ def proof_correction(y, band):
     return np.clip(raw, low - y, high - y)
 
 
-def render(photo, center):
+def render(photo, center, triangle=False):
     im = v.Image.new_from_file(str(photo)).autorot()
     if not im.get_typeof("icc-profile-data") or im.bands != 3:
         raise ValueError("Use tagged RGB input")
@@ -67,6 +67,20 @@ def render(photo, center):
     srgb = im.icc_transform("srgb", embedded=True, depth=16, intent="relative")
     profile = srgb.get("icc-profile-data")
     light = srgb.colourspace("scrgb")
+    if triangle:
+        rgb = crop(light, "linear").numpy()
+        y = rgb @ np.array([0.2126, 0.7152, 0.0722], dtype="f")
+        variants = {"Linear triangle": rgb16(rgb)}
+        for band, gain in [((3.0, 9.0), 0.30), ((6.0, 18.0), 0.30), ((3.0, 9.0), 0.50)]:
+            freq = PPMM * np.sqrt(
+                np.log(9) / (2 * np.pi**2 * (band[1] ** 2 - band[0] ** 2))
+            )
+            d = proof_correction(y, band, gain)
+            ratio = np.clip(1 + d / np.maximum(y, 0.001), 0.75, 1.25)
+            variants[f"Linear triangle + {freq:.2f} cycles/mm at {gain:.0%}"] = rgb16(
+                rgb * ratio[:, :, None]
+            )
+        return {k: a[PAD:-PAD, PAD:-PAD].copy() for k, a in variants.items()}, profile
     baseline = crop(srgb, "lanczos3").numpy()
     lanczos = crop(light, "lanczos3").numpy()
     tent = crop(light, "linear")
@@ -135,9 +149,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("photo", type=Path)
     parser.add_argument("--center", nargs=2, type=float, default=(0.465, 0.577))
+    parser.add_argument("--triangle", action="store_true", help="Generate sheet T only")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True, parents=True)
-    photos, profile = render(args.photo, args.center)
+    photos, profile = render(args.photo, args.center, args.triangle)
+    if args.triangle:
+        key = proof("T", photos, profile, random.Random(893110))
+        (OUT / "T-key.txt").write_text("\n".join(key) + "\n")
+        return
     rng = random.Random(27496)
     keys = list(photos)
     for tag, indices in [("S", [1, 4, 5, 6]), ("R", [0, 1, 2, 3])]:

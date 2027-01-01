@@ -96,3 +96,12 @@ Auto, Fit, zero added margins and no rotation. The generator verifies
 pixel identity through the layout stage. JPEGs are only layout previews.
 The generator replaces the TIFFs, previews and key files on each run.
 It never sends a job or updates previously exported .job files.
+
+### Sheet T
+
+Run `.venv/bin/python experiments/proofs.py --triangle experiments/*2768*.jpg`
+to generate T alone. It uses the same crop and layout as R. All panels use
+linear-light triangular downsampling. Compare the untreated reference with
+0.93 cycles/mm at 30% and 50% nominal gain and 0.46 cycles/mm at 30%.
+The gain is applied before the local extrema and multiplicative limits.
+The independently shuffled key is saved in `.private/proofs/T-key.txt`.
