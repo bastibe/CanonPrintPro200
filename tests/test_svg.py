@@ -71,3 +71,49 @@ def test_large_embedded_jpeg(tmp_path):
     assert preview.pixelColor(750, 750).green() < 5
     out, _ = resample(load(path), 2000, 2000)
     np.testing.assert_allclose(out(1000, 1000), [65535, 0, 0], atol=514)
+
+
+def test_svg_zoom_rasterizes_only_visible_sheet_once(artwork, monkeypatch):
+    from canonprint import render
+
+    calls = []
+    original = render._rasterize
+
+    def record(image, progress):
+        calls.append((image.width, image.height, image.format))
+        return original(image, progress)
+
+    monkeypatch.setattr(render, "_rasterize", record)
+    layout = Layout(fit="Fill", zoom=3, turns=1)
+    image = load(artwork)
+    g = layout.geometry(image[0].width, image[0].height)
+    progress = []
+    rows = render.strips(image, Paper(mode="Unmanaged"), layout, g, progress.append)
+    assert sum(strip.shape[0] for strip in rows) == g.pixels[1]
+    assert calls == [(*g.pixels, "uchar")]
+    assert progress == sorted(progress)
+    assert 50 in progress
+
+
+def test_svg_cancel_during_rasterization():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from canonprint.render import _rasterize
+
+    # libvips may skip progress events on fast machines. Simulate one.
+    image = Mock()
+
+    def evaluate():
+        callback = image.signal_connect.call_args.args[1]
+        callback(image, SimpleNamespace(percent=30))
+        image.set_kill.assert_called_once_with(True)
+        raise v.Error("killed")
+
+    def cancel(n):
+        assert n == 15
+        raise InterruptedError("cancelled")
+
+    image.copy_memory.side_effect = evaluate
+    with pytest.raises(InterruptedError, match="cancelled"):
+        _rasterize(image, cancel)

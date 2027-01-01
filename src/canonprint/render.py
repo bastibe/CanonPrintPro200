@@ -39,11 +39,14 @@ class Svg:
             self.data, scale=scale, fail_on="error", unlimited=self.large_xml
         )
 
-    def render(self, width, height):
+    def render(self, width, height, turns=0):
+        if turns % 2:
+            width, height = height, width
         scale = max(width / self.width, height / self.height)
         im = self._open(self.scale * scale)
         # Account for rounding of the independent layout edges.
-        return im.gravity("centre", width, height).flatten(background=[255] * 3)
+        im = im.gravity("centre", width, height).flatten(background=[255] * 3)
+        return rotate(im, turns)
 
 
 def load(path):
@@ -110,9 +113,7 @@ def resample(image, width, height, *, unmanaged=False, turns=0):
     """
     im, profile = image
     if isinstance(im, Svg):
-        if turns % 2:
-            width, height = height, width
-        return rgb16(rotate(im.render(width, height), turns)), None
+        return rgb16(im.render(width, height, turns)), None
     if turns:
         im = rotate(im, turns)
     scale = width / im.width
@@ -152,6 +153,33 @@ def rotate(im, n):
     return im.rot(["d0", "d90", "d180", "d270"][n % 4])
 
 
+def _rasterize(artwork, progress):
+    # Exceptions cannot propagate through the libvips signal callback.
+    failure = None
+
+    def report(image, stats):
+        nonlocal failure
+        try:
+            progress(stats.percent // 2)
+        except Exception as exc:  # noqa: BLE001
+            failure = exc
+            image.set_kill(True)
+
+    artwork.set_progress(True)
+    artwork.signal_connect("eval", report)
+    try:
+        raster = artwork.copy_memory()
+    except v.Error:
+        if failure is not None:
+            raise failure from None
+        raise
+    finally:
+        artwork.set_progress(False)
+    if failure is not None:
+        raise failure
+    return raster
+
+
 def strips(image, paper, layout, g, progress):
     w, h = g.pixels
     if g.landscape:
@@ -174,10 +202,25 @@ def strips(image, paper, layout, g, progress):
     cw, ch = min(right, x2) - i, min(bottom, y2) - j
     if min(cw, ch) < 1:
         raise ValueError("Empty image")
-    im, profile = resample(
-        image, x2 - x, y2 - y, unmanaged=paper.mode == "Unmanaged", turns=layout.turns
-    )
-    im = im.crop(i - x, j - y, cw, ch)
+    crop = (i - x, j - y, cw, ch)
+    start = 0
+    if isinstance(image[0], Svg):
+        # Render the visible artwork once, before the printer rotation and
+        # RGB16 conversion. A zoomed page still needs at most one sheet of RGB8.
+        progress(0)
+        artwork = image[0].render(x2 - x, y2 - y, layout.turns)
+        im = rgb16(_rasterize(artwork.crop(*crop), progress))
+        start = 50
+        profile = None
+    else:
+        im, profile = resample(
+            image,
+            x2 - x,
+            y2 - y,
+            unmanaged=paper.mode == "Unmanaged",
+            turns=layout.turns,
+        )
+        im = im.crop(*crop)
     if g.landscape:
         im = rotate(im, 1)
         i, j = h - j - ch, i
@@ -190,7 +233,7 @@ def strips(image, paper, layout, g, progress):
     )
     with convert as apply:
         for top in range(0, h, 64):
-            progress(top * 100 // h)
+            progress(start + top * (100 - start) // h)
             end = min(top + 64, h)
             block = np.full((end - top, w, 3), 65535, np.uint16)
             lo, hi = max(top, j), min(end, j + im.height)

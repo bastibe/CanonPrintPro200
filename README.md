@@ -223,6 +223,11 @@ available area. CanonPrint renders the SVG directly at the selected print
 size at 600 dpi, independently of the preview. It treats the result as sRGB,
 flattens transparency onto white and skips photographic sharpening.
 
+For SVG jobs, the first half of the progress bar covers rasterizing the
+visible artwork once in memory. The second half covers colour conversion
+and job encoding. A full A3 sheet needs about 199 MiB for the RGB buffer,
+plus memory for the SVG, embedded images and processing.
+
 Embed linked images and install the fonts used by the artwork, or convert
 text to paths. Embedded bitmaps still have their original resolution.
 
