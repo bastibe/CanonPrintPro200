@@ -64,3 +64,35 @@ The starting candidate for a controlled viewing comparison is mid 8%.
 No conclusion about perceived sharpness follows from digital tests alone.
 Keep size, illumination and viewing distance fixed and randomise crop order
 when comparing the unmodified linear resize, mid and fine variants.
+
+## Matched 4×6 proof sheets
+
+    .venv/bin/python experiments/proofs.py experiments/*2768*.jpg
+
+This offline command expects the full-resolution 7551 × 5036 tagged church
+JPEG. Use `--center 0.465 0.577` to specify the crop centre in fractional
+image coordinates. The default is centred between tree and tower. Each
+panel covers 1656 × 1000 pixels (70.1 × 42.3 mm at 600 ppi) from a full
+Standard borderless Fill render. Processing includes 80 pixels of context
+before cropping. The sheets themselves are bordered so labels survive.
+
+* S compares linear Lanczos3 with three masked detail bands at nominal
+  0.93, 1.86 and 3.72 cycles/mm. The original gate largely rejected the
+  church texture. This discrimination test uses 30% nominal gain, soft
+  suppression based on band energy, a 5×5 luminance extrema constraint
+  and a ±25% limit on multiplicative correction. This is intentionally
+  stronger than the initial 8% candidate.
+* R compares encoded Lanczos3, linear Lanczos3, linear triangular filtering
+  and linear Lanczos3 constrained to the per-channel extrema of a 3×3
+  neighbourhood of the triangular result. No sharpening is applied.
+
+Each sheet has its own deterministic permutation. Before reading the keys,
+rank A–D at normal viewing distance, allowing ties. Then inspect stonework,
+leaves, the roof silhouette and sky for halos or false texture. Compare
+the common unsharpened linear reference across sheets after unblinding.
+
+Use the 16-bit tagged TIFFs in `.private/proofs/` with 4x6, bordered,
+Auto, Fit, zero added margins and no rotation. The generator verifies
+pixel identity through the layout stage. JPEGs are only layout previews.
+The generator replaces the TIFFs, previews and key files on each run.
+It never sends a job or updates previously exported .job files.
