@@ -12,14 +12,14 @@ from canonprint.model import Layout
 from canonprint.render import load, pixels16, resample
 
 
-def lanczos_axis(a, axis, origin, length, scale):
+def lanczos_axis(a, axis, origin, length, scale, offset=0):
     # Match the phase of libvips resize enlargement (verified with a ramp).
     pos = np.arange(origin, origin + length) / scale - 0.5
     taps = np.floor(pos).astype(int)[:, None] + np.arange(-2, 4)
     d = pos[:, None] - taps
     weights = np.sinc(d) * np.sinc(d / 3)
     weights = (weights / weights.sum(1, keepdims=True)).astype("f")
-    taps = np.clip(taps, 0, a.shape[axis] - 1)
+    taps = np.clip(taps - offset, 0, a.shape[axis] - 1)
     src = np.moveaxis(a, axis, 0)
     out = np.zeros((length, *src.shape[1:]), dtype="f")
     for idx, coeff in zip(taps.T, weights.T, strict=True):
@@ -27,11 +27,11 @@ def lanczos_axis(a, axis, origin, length, scale):
     return np.moveaxis(out, 0, axis)
 
 
-def panels(path, center):
+def panels(path, center, size):
     im, profile = load(path)
     if not is_srgb(profile) or not profile:
         raise ValueError("Use a tagged sRGB original")
-    g = Layout(borderless=True, fit="Fill").geometry(im.width, im.height)
+    g = Layout(size=size, borderless=True, fit="Fill").geometry(im.width, im.height)
     target = g.pixels[::-1] if g.landscape else g.pixels
 
     def dimension(i):
@@ -44,6 +44,8 @@ def panels(path, center):
     if min(sx, sy) <= 1:
         raise ValueError("Use a smaller original for this test")
     x, y = round(w * center[0]) - W // 2, round(h * center[1]) - H // 2
+    if not (0 <= x <= w - W and 0 <= y <= h - H):
+        raise ValueError("Move the crop centre farther from the image boundary")
     print("Enlargement", im.width, im.height, "to", w, h, "crop", x, y)
     original, _ = resample((im, profile), w, h)
     choices = {"Encoded bicubic (current)": pixels16(original.crop(x, y, W, H))}
@@ -54,8 +56,12 @@ def panels(path, center):
             patch = light.resize(sx, vscale=sy, kernel=k).crop(x, y, W, H)
             choices[name] = back(pixels16(patch))
         # libvips maps its Lanczos option to bicubic for enlargement.
-        rows = lanczos_axis(light.numpy(), 1, x, W, sx)
-        choices["Linear Lanczos3"] = back(rgb16(lanczos_axis(rows, 0, y, H, sy)))
+        # Fetch only contributing rows plus the Lanczos support.
+        start = max(0, int(y / sy - 0.5) - 2)
+        stop = min(im.height, int((y + H - 1) / sy - 0.5) + 4)
+        src = light.crop(0, start, im.width, stop - start).numpy()
+        rows = lanczos_axis(src, 1, x, W, sx)
+        choices["Linear Lanczos3"] = back(rgb16(lanczos_axis(rows, 0, y, H, sy, start)))
     assert len({a.tobytes() for a in choices.values()}) == 4
     return choices, profile
 
@@ -63,9 +69,11 @@ def panels(path, center):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("photo", type=Path)
-    parser.add_argument("--center", nargs=2, type=float, default=(0.465, 0.577))
+    parser.add_argument("--center", nargs=2, type=float, default=(0.495, 0.51))
+    parser.add_argument("--size", choices=["4x6", "A3"], default="A3")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True, parents=True)
-    photos, profile = panels(args.photo, args.center)
-    key = proof("U", photos, profile, random.Random(54932))
-    (OUT / "U-key.txt").write_text("\n".join(key) + "\n")
+    photos, profile = panels(args.photo, args.center, args.size)
+    tag = "U3" if args.size == "A3" else "U"
+    key = proof(tag, photos, profile, random.Random(930127 if tag == "U3" else 54932))
+    (OUT / f"{tag}-key.txt").write_text("\n".join(key) + "\n")

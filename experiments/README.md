@@ -106,11 +106,17 @@ linear-light triangular downsampling. Compare the untreated reference with
 The gain is applied before the local extrema and multiplicative limits.
 The independently shuffled key is saved in `.private/proofs/T-key.txt`.
 
-### Sheet U
+### Sheet U3
 
-Run `.venv/bin/python experiments/enlarge.py photo.jpg` with a tagged sRGB
-photo small enough to require enlargement. The original 1620 × 1080 church
-JPEG produces a 3733 × 2488 image before cropping. Compare the current
+Run `.venv/bin/python experiments/enlarge.py experiments/2026-11-06-DSCF3230_4.jpg`.
+The default target is A3 landscape, borderless Standard Fill. DSCF3230
+scales from 7723 × 5149 to 10655 × 7104 before clipping. The 4×6 bordered
+proof contains four identical 70.1 × 42.3 mm regions at the full A3 scale.
+Use `--center X Y` to change the fractional crop centre. The earlier
+small-image test is available with `--size 4x6 --center 0.465 0.577`
+and uses the separate U filename and key.
+
+Compare the current
 encoded bicubic resize with linear-light bicubic, triangle and Lanczos3.
 The last uses a separate six-tap separable implementation since libvips
 resize switches to bicubic for Lanczos enlargement. No sharpening is used.
