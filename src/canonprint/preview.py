@@ -63,10 +63,10 @@ class Preview(QWidget):
 
     def paintEvent(self, event):
         with QPainter(self) as p:
-            p.fillRect(self.rect(), QColor("#202326"))
+            p.fillRect(self.rect(), QColor("#808080"))
             g = self.geometry_data
             if not self.image or not g:
-                p.setPen(QColor("#bec6cb"))
+                p.setPen(QColor("#101010"))
                 p.drawText(
                     self.rect(),
                     Qt.AlignCenter,
@@ -84,7 +84,7 @@ class Preview(QWidget):
             p.scale(self.scale, self.scale)
             sheet = QRectF(0, 0, w, h)
             p.fillRect(
-                sheet.translated(5 / self.scale, 6 / self.scale), QColor("#141618")
+                sheet.translated(5 / self.scale, 6 / self.scale), QColor("#40000000")
             )
             p.fillRect(sheet, Qt.white)
             p.setRenderHint(QPainter.SmoothPixmapTransform)
@@ -109,7 +109,7 @@ class Preview(QWidget):
             if not self.borderless:
                 p.setPen(QPen(QColor("#697178"), 1, Qt.DotLine))
                 p.drawRect(limit)
-            p.setPen(QColor("#bec6cb"))
+            p.setPen(QColor("#101010"))
             p.drawText(
                 QRectF(0, self.height() - 42, self.width(), 42),
                 Qt.AlignCenter | Qt.TextWordWrap,
