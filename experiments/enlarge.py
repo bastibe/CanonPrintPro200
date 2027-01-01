@@ -27,7 +27,8 @@ def lanczos_axis(a, axis, origin, length, scale, offset=0):
     return np.moveaxis(out, 0, axis)
 
 
-def panels(path, center, size, crop24=False):
+def panels(path, center, size, crop24=False, panel_size=(W, H)):
+    width, height = panel_size
     im, profile = load(path)
     if not is_srgb(profile) or not profile:
         raise ValueError("Use a tagged sRGB original")
@@ -55,25 +56,29 @@ def panels(path, center, size, crop24=False):
     sx, sy = w / im.width, h / im.height
     if min(sx, sy) <= 1:
         raise ValueError("Use a smaller original for this test")
-    x, y = round(w * center[0]) - W // 2, round(h * center[1]) - H // 2
-    if not (0 <= x <= w - W and 0 <= y <= h - H):
+    x, y = round(w * center[0]) - width // 2, round(h * center[1]) - height // 2
+    if not (0 <= x <= w - width and 0 <= y <= h - height):
         raise ValueError("Move the crop centre farther from the image boundary")
     print("Enlargement", im.width, im.height, "to", w, h, "crop", x, y)
     original, _ = resample((im, profile), w, h)
-    choices = {"Encoded bicubic (current)": pixels16(original.crop(x, y, W, H))}
+    choices = {
+        "Encoded bicubic (current)": pixels16(original.crop(x, y, width, height))
+    }
     srgb = im.icc_transform("srgb", embedded=True, depth=16, intent="relative")
     light = srgb.colourspace("scrgb")
     with transform(bytes(srgb.get("icc-profile-data")), profile, bpc=False) as back:
         for name, k in [("Linear bicubic", "cubic"), ("Linear triangle", "linear")]:
-            patch = light.resize(sx, vscale=sy, kernel=k).crop(x, y, W, H)
+            patch = light.resize(sx, vscale=sy, kernel=k).crop(x, y, width, height)
             choices[name] = back(pixels16(patch))
         # libvips maps its Lanczos option to bicubic for enlargement.
         # Fetch only contributing rows plus the Lanczos support.
         start = max(0, int(y / sy - 0.5) - 2)
-        stop = min(im.height, int((y + H - 1) / sy - 0.5) + 4)
+        stop = min(im.height, int((y + height - 1) / sy - 0.5) + 4)
         src = light.crop(0, start, im.width, stop - start).numpy()
-        rows = lanczos_axis(src, 1, x, W, sx)
-        choices["Linear Lanczos3"] = back(rgb16(lanczos_axis(rows, 0, y, H, sy, start)))
+        rows = lanczos_axis(src, 1, x, width, sx)
+        choices["Linear Lanczos3"] = back(
+            rgb16(lanczos_axis(rows, 0, y, height, sy, start))
+        )
     assert len({a.tobytes() for a in choices.values()}) == 4
     return choices, profile
 
@@ -86,11 +91,24 @@ if __name__ == "__main__":
     parser.add_argument(
         "--crop24", action="store_true", help="Use a native central 6000 × 4000 crop"
     )
+    parser.add_argument(
+        "--portrait-panels",
+        action="store_true",
+        help="Use tall comparison crops on a portrait sheet",
+    )
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True, parents=True)
-    photos, profile = panels(args.photo, args.center, args.size, args.crop24)
+    photos, profile = panels(
+        args.photo,
+        args.center,
+        args.size,
+        args.crop24,
+        (1040, 1610) if args.portrait_panels else (W, H),
+    )
     tag, seed = {"A3+": ("U6", 1039246), "A3": ("U3", 930127), "4x6": ("U", 54932)}[
         args.size
     ]
+    if args.portrait_panels:
+        tag, seed = ("U7", 1174247) if args.size == "A3+" else (tag + "P", seed + 1)
     key = proof(tag, photos, profile, random.Random(seed))
     (OUT / f"{tag}-key.txt").write_text("\n".join(key) + "\n")

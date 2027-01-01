@@ -108,13 +108,16 @@ def render(photo, center, triangle=False):
 def proof(tag, photos, profile, rng):
     order = list(photos)
     rng.shuffle(order)
-    page = np.full((PAGE[1], PAGE[0], 3), 65535, "uint16")
+    ph, pw = photos[order[0]].shape[:2]
+    portrait = ph > pw
+    size = PAGE[::-1] if portrait else PAGE
+    page = np.full((size[1], size[0], 3), 65535, "uint16")
     key = []
     for i, name in enumerate(order):
         label = "ABCD"[i]
-        x = 32 + (i % 2) * 1691
-        y = 86 + (i // 2) * 1110
-        page[y : y + H, x : x + W] = photos[name]
+        x = 53 + (i % 2) * 1093 if portrait else 32 + (i % 2) * 1691
+        y = 78 + (i // 2) * 1705 if portrait else 86 + (i // 2) * 1110
+        page[y : y + ph, x : x + pw] = photos[name]
         text = v.Image.text(
             f"{tag}   /   {label}", font="DejaVu Sans Bold 7", dpi=600
         ).numpy()
@@ -134,9 +137,9 @@ def proof(tag, photos, profile, rng):
     image = load(path)
     assert image[1] == profile
     layout = Layout()
-    g = layout.geometry(*PAGE)
+    g = layout.geometry(*size)
     seen = 0
-    expected = np.rot90(page, -1)
+    expected = page if portrait else np.rot90(page, -1)
     for block in strips(image, Paper(mode="Unmanaged"), layout, g, lambda n: None):
         assert np.array_equal(expected[seen : seen + len(block)], block)
         seen += len(block)

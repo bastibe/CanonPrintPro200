@@ -131,3 +131,11 @@ The coordinates refer to the full input, keeping the centre of U5. At A3+
 (329 × 483 mm), borderless Standard Fill gives a 11790 × 7860 image before
 clipping, a 1.965× enlargement. The four independently shuffled crops on
 the 4×6 proof use the same interpolators as U5. No sharpening is applied.
+
+### Sheet U7
+
+    .venv/bin/python experiments/enlarge.py experiments/2026-05-25-R0001174_2.jpg --size A3+ --portrait-panels --center .458 .631
+
+Use the full 5960 × 3973 image for A3+ Standard borderless Fill. Portrait
+panels cover 1040 × 1610 raster pixels each, keeping the statue and both
+tiers of arches in the comparison. The sheet itself remains bordered 4×6.
