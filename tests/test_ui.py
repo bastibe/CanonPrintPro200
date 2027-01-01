@@ -127,8 +127,9 @@ def test_drop_pan_and_status(tmp_path, monkeypatch, suffix):
 
 
 @pytest.mark.parametrize("borderless", [False, True])
+@pytest.mark.parametrize("extension", ["None", "Standard"])
 @pytest.mark.parametrize("background", ["black", "white"])
-def test_a3_fit_paper_edge(borderless, background):
+def test_a3_fit_paper_edge(borderless, background, extension):
     from PySide6.QtGui import QImage
 
     from canonprint.preview import Preview
@@ -138,7 +139,7 @@ def test_a3_fit_paper_edge(borderless, background):
     view.resize(600, 700)
     image = QImage(297, 420, QImage.Format_RGB32)
     image.fill(background)
-    layout = Layout(size="A3", borderless=borderless, fit="Fit")
+    layout = Layout(size="A3", borderless=borderless, fit="Fit", extension=extension)
     view.show_photo(image, layout.geometry(297, 420), layout)
     app.processEvents()
     result = view.grab().toImage()
@@ -148,4 +149,5 @@ def test_a3_fit_paper_edge(borderless, background):
         result.pixelColor(x, round(44 * dpr)).lightness()
         for x in range(round(200 * dpr), round(400 * dpr))
     ]
-    assert row.count(0) > 20 and row.count(255) > 20
+    # Both tones remain distinguishable without opaque black/white extremes.
+    assert 30 < max(row) - min(row) < 180

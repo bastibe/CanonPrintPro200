@@ -96,10 +96,16 @@ class Preview(QWidget):
             edge = p.transform().mapRect(sheet)
             limit = p.transform().mapRect(QRectF(*g.raster))
             p.resetTransform()
-            p.setPen(QPen(Qt.black, 1.5))
-            p.drawRect(edge)
-            p.setPen(QPen(Qt.white, 1.5, Qt.DashLine, Qt.FlatCap))
-            p.drawRect(edge)
+            p.save()
+            p.setRenderHint(QPainter.Antialiasing)
+            # Interleave two translucent strokes without a solid backing line.
+            for colour, offset in (("#b0263038", 0), ("#b0ffffff", 6)):
+                pen = QPen(QColor(colour), 0.75, Qt.DashLine, Qt.FlatCap)
+                pen.setDashPattern([6, 6])
+                pen.setDashOffset(offset)
+                p.setPen(pen)
+                p.drawRect(edge)
+            p.restore()
             if not self.borderless:
                 p.setPen(QPen(QColor("#697178"), 1, Qt.DotLine))
                 p.drawRect(limit)
