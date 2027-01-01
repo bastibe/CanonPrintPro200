@@ -109,9 +109,9 @@ def panels(
                     rgb * ratio[:, :, None]
                 )
             return choices, profile
-        original, _ = resample((im, profile), w, h)
+        original, _ = resample((im, profile), w, h, unmanaged=True)
         choices = {
-            "Encoded bicubic (current)": pixels16(original.crop(x, y, width, height))
+            "Encoded bicubic": pixels16(original.crop(x, y, width, height))
         }
         for name, k in [("Linear bicubic", "cubic"), ("Linear triangle", "linear")]:
             patch = light.resize(sx, vscale=sy, kernel=k).crop(x, y, width, height)

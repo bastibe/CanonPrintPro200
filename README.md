@@ -214,8 +214,11 @@ The image loader accepts 8- and 16-bit RGB, applies EXIF orientation and
 flattens transparency onto white. Untagged input is assumed to be sRGB.
 When shrinking a photo for ICC or Printer output, CanonPrint averages in
 linear light with a triangular filter. The preview uses the same reduction
-method. Native-size images bypass resizing. Enlargement still uses bicubic
-interpolation in the source encoding. Unmanaged mode keeps its previous
+method. Native-size images bypass resizing. For any enlargement, CanonPrint uses
+linear-light bicubic interpolation followed by masked luminance sharpening
+at 1.86 cycles/mm with 30% nominal gain. The mask reduces sharpening in
+smooth areas and at strong edges. The preview omits output sharpening.
+Unmanaged mode keeps its previous
 encoded-value resampling for diagnostics.
 
 For a normal ICC workflow, export with the source colour profile embedded
@@ -237,7 +240,7 @@ Black point compensation maps dark tones to the paper's available black.
 and back to sRGB. Toggle it to compare with the original preview. It assumes
 an sRGB display and cannot predict the viewing light or surface texture.
 If **Refresh soft proof** appears, switch proofing off and back on.
-Proofing never changes the print. CanonPrint applies no print sharpening.
+Proofing never changes the print.
 
 ## Printer and job status
 

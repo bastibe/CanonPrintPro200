@@ -30,6 +30,36 @@ def rgb16(im):
     return im.copy(interpretation="rgb16")
 
 
+def _sharpen(light):
+    """U11 C at 600 dpi. Keep the neighbourhood operations lazy across strips."""
+    if light.interpretation == "xyz":
+        y = light[1] / 100
+    else:
+        y = light[0] * 0.2126 + light[1] * 0.7152 + light[2] * 0.0722
+
+    def blur(a, sigma):
+        return a.gaussblur(sigma, precision="float", min_ampl=0.002)
+
+    # Difference of Gaussians peaking at 1.86 cycles/mm. Suppress both
+    # low-energy noise and high-contrast edges using local RMS contrast.
+    base = blur(y, 4.5)
+    detail = blur(y, 1.5) - base
+    denom = (base < 0).ifthenelse(0, base) + 0.025
+    rms2 = blur(detail * detail, 4.5) / (denom * denom)
+    gate = rms2 / (rms2 + 0.015**2) / (1 + rms2 / 0.30**2)
+    peak = 9 ** (-1 / 8) - 9 ** (-9 / 8)
+    delta = 0.30 * detail * gate / peak
+
+    # Limit overshoot to existing local extrema and apply one gain to all channels.
+    low = y.rank(5, 5, 0) - y
+    high = y.rank(5, 5, 24) - y
+    delta = (delta < low).ifthenelse(low, delta)
+    delta = (delta > high).ifthenelse(high, delta)
+    gain = 1 + delta / (y < 0.001).ifthenelse(0.001, y)
+    gain = (gain < 0.75).ifthenelse(0.75, gain)
+    return light * (gain > 1.25).ifthenelse(1.25, gain)
+
+
 def resample(image, width, height, *, unmanaged=False):
     """Return a lazy raster and the profile for its encoded RGB16 pixels.
 
@@ -41,20 +71,23 @@ def resample(image, width, height, *, unmanaged=False):
     vertical = height / im.height
     if width == im.width and height == im.height:
         return rgb16(im), profile
-    if unmanaged or (scale >= 1 and vertical >= 1):
-        # Preserve the existing diagnostic path and bicubic enlargement.
+    if unmanaged:
         return rgb16(im).resize(scale, vscale=vertical, kernel="lanczos3"), profile
+
+    def resize(light):
+        if scale >= 1 and vertical >= 1:
+            return _sharpen(light.resize(scale, vscale=vertical, kernel="cubic"))
+        return light.resize(scale, vscale=vertical, kernel="linear")
 
     if is_srgb(profile):
         if profile is not None:
             im = im.icc_transform("srgb", embedded=True, depth=16, intent="relative")
             profile = bytes(im.get("icc-profile-data"))
         light = im.colourspace("scrgb")
-        return light.resize(scale, vscale=vertical, kernel="linear"), profile
+        return resize(light), profile
 
     xyz = im.icc_import(embedded=True, pcs="xyz", intent="relative")
-    reduced = xyz.resize(scale, vscale=vertical, kernel="linear")
-    return reduced.icc_export(pcs="xyz", intent="relative", depth=16), profile
+    return resize(xyz).icc_export(pcs="xyz", intent="relative", depth=16), profile
 
 
 def pixels16(im):
