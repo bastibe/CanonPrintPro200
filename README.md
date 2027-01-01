@@ -212,6 +212,12 @@ and feed requirements as well, especially for heavy and fine-art papers.
 
 The image loader accepts 8- and 16-bit RGB, applies EXIF orientation and
 flattens transparency onto white. Untagged input is assumed to be sRGB.
+When shrinking a photo for ICC or Printer output, CanonPrint averages in
+linear light with a triangular filter. The preview uses the same reduction
+method. Native-size images bypass resizing. Enlargement still uses bicubic
+interpolation in the source encoding. Unmanaged mode keeps its previous
+encoded-value resampling for diagnostics.
+
 For a normal ICC workflow, export with the source colour profile embedded
 and let CanonPrint perform the printer conversion once.
 

@@ -5,13 +5,15 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPen, QTransform
 from PySide6.QtWidgets import QWidget
 
 from .colour import transform
-from .render import load
+from .render import load, pixels16, resample
 
 
 def thumbnail(path, proof=None):
     im, profile = load(path)
     size = im.width, im.height
-    rgb = im.resize(min(1, 1500 / max(size))).numpy()
+    scale = min(1, 1500 / max(size))
+    small, profile = resample((im, profile), *(max(1, round(n * scale)) for n in size))
+    rgb = pixels16(small)
     if proof:
         proof.validate()
         with transform(profile, proof.profile, proof.intent, proof.bpc) as apply:

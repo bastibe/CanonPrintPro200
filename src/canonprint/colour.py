@@ -57,3 +57,22 @@ def transform(source, target, intent="relative", bpc=True):
             return out
 
         yield apply
+
+
+cms.cmsGetProfileInfoASCII.argtypes = [ptr, u, c.c_char_p, c.c_char_p, ptr, u]
+cms.cmsGetProfileInfoASCII.restype = u
+
+
+def is_srgb(profile):
+    """Recognise explicitly named sRGB inputs and the untagged default."""
+    if profile is None:
+        return True
+    p = cms.cmsOpenProfileFromMem(profile, len(profile))
+    if not p:
+        raise ValueError("Unable to open ICC profile")
+    try:
+        name = c.create_string_buffer(256)
+        cms.cmsGetProfileInfoASCII(p, 0, b"en", b"US", name, len(name))
+        return name.value.lower() in (b"srgb", b"srgb built-in", b"srgb iec61966-2.1")
+    finally:
+        cms.cmsCloseProfile(p)
