@@ -7,6 +7,15 @@ import pyvips as v
 from canonprint.ui import Layout, Paper, W, Window
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(tmp_path, monkeypatch):
+    from PySide6.QtCore import QSettings
+
+    settings = QSettings(str(tmp_path / "test.ini"), QSettings.IniFormat)
+    monkeypatch.setattr("canonprint.ui.QSettings", lambda *args: settings)
+    return settings
+
+
 def test_controls(tmp_path, monkeypatch):
     app = W.QApplication.instance() or W.QApplication([])
     path = tmp_path / "photo.png"
@@ -70,7 +79,6 @@ def test_drop_pan_and_status(tmp_path, monkeypatch, suffix):
     window = Window(None, Paper(mode="Printer"), Layout(borderless=True))
     window.show()
     window.host.setText("127.0.0.1")
-    window.settings = type("Fake", (), {"setValue": lambda *args: None})()
     app.processEvents()
     mime = QMimeData()
     mime.setUrls([QUrl.fromLocalFile(str(path))])
@@ -151,3 +159,47 @@ def test_a3_fit_paper_edge(borderless, background, extension):
     ]
     # Both tones remain distinguishable without opaque black/white extremes.
     assert 30 < max(row) - min(row) < 180
+
+
+def test_restore_modified_preset_and_layout(isolated_settings):
+    app = W.QApplication.instance() or W.QApplication([])
+    first = Window(None)
+    first.preset.setCurrentText("Photo Paper Pro Platinum")
+    first.apply_preset()
+    original = first.paper()
+    first.mode.setCurrentText("Printer")
+    first.bpc.setChecked(False)
+    first.sheet_size.setCurrentText("A3")
+    first.bleed.setChecked(True)
+    first.ext.setCurrentText("None")
+    first.link.setChecked(False)
+    first.edges[2].setValue(3)
+    first.host.setText("myprinter.local")
+    paper, layout = first.paper(), first.layout_spec()
+    first.rotate_photo()
+    first.pan = (0.2, 0.4)
+    first.close()
+    app.processEvents()
+    second = Window(None)
+    assert second.paper() == paper
+    assert second.layout_spec() == layout
+    assert not second.link.isChecked()
+    assert second.host.text() == "myprinter.local"
+    second.apply_preset()
+    assert second.paper() == original
+    override = Window(None, Paper(), options={"size": "A4"})
+    assert override.paper() == Paper()
+    assert override.layout_spec().size == "A4"
+    assert override.layout_spec().extension == "None"
+    second.close()
+    override.close()
+
+
+def test_restore_invalid_settings(isolated_settings):
+    app = W.QApplication.instance() or W.QApplication([])
+    isolated_settings.setValue("lastSetup", "broken")
+    window = Window(None)
+    assert window.paper() == Paper()
+    assert window.layout_spec() == Layout()
+    window.close()
+    app.processEvents()

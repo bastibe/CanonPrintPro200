@@ -1,4 +1,5 @@
-from dataclasses import replace
+import json
+from dataclasses import asdict, replace
 from pathlib import Path
 from threading import Event
 
@@ -95,12 +96,38 @@ def label(text=""):
     return l
 
 
+def last_setup(settings):
+    try:
+        data = json.loads(settings.value("lastSetup", "{}"))
+        preset = Paper(**data["preset"])
+        paper = Paper(**data["paper"])
+        layout = Layout(**data["layout"])
+        for p in (preset, paper):
+            media = MEDIA[p.media]
+            if p.feed not in media["feeds"] or p.quality not in media["quality"]:
+                raise ValueError
+        if layout.size not in SIZES or layout.extension not in EXTENSIONS:
+            raise ValueError
+        layout = replace(layout, margins=tuple(layout.margins))
+        if len(layout.margins) != 4:
+            raise ValueError
+        return preset, paper, layout, data["linked"]
+    except (KeyError, TypeError, ValueError):
+        return Paper(), Paper(), Layout(), True
+
+
 class Window(W.QMainWindow):
-    def __init__(self, path, paper, l):
+    def __init__(self, path, paper=None, l=None, *, options=None):
         super().__init__()
         self.setWindowTitle("CanonPrint   /   PRO-200")
         self.resize(1200, 850)
         self.settings = QSettings("CanonPrint", "PRO-200")
+        preset, current, previous, linked = last_setup(self.settings)
+        if paper is not None:
+            preset = current = paper
+        if l is not None or (options and "margins" in options):
+            linked = True
+        l = replace(l or previous, **(options or {}))
         self.busy = False
         self.photo = self.im = None
         self.pan = l.pan
@@ -147,10 +174,10 @@ class Window(W.QMainWindow):
                 continue
             if recipe not in self.recipes:
                 self.recipes.append(recipe)
-        if paper not in self.recipes:
-            self.recipes.append(paper)
+        if preset not in self.recipes:
+            self.recipes.append(preset)
         self.preset = combo([p.name for p in self.recipes])
-        self.preset.setCurrentIndex(self.recipes.index(paper))
+        self.preset.setCurrentIndex(self.recipes.index(preset))
         f.addRow(self.preset)
         f.addRow(
             line(
@@ -184,7 +211,7 @@ class Window(W.QMainWindow):
         f.addRow("Zoom", self.zoom)
         f.addRow("Photo width", self.width_mm)
         self.link = W.QCheckBox("Link margins")
-        self.link.setChecked(True)
+        self.link.setChecked(linked)
         self.edges = [number(v, 0, 600) for v in l.margins]
         f.addRow(self.link)
         f.addRow("Top / bottom", line(self.edges[0], self.edges[2]))
@@ -239,7 +266,7 @@ class Window(W.QMainWindow):
         # Let the main window handle file drops even over editable controls.
         for edit in self.findChildren(W.QLineEdit):
             edit.setAcceptDrops(False)
-        self.apply_preset()
+        self.set_paper(current)
         for w in (
             self.sheet_size,
             self.fit,
@@ -280,7 +307,9 @@ class Window(W.QMainWindow):
         self.quality.setCurrentIndex(self.quality.findData("2"))
 
     def apply_preset(self):
-        p = self.recipes[self.preset.currentIndex()]
+        self.set_paper(self.recipes[self.preset.currentIndex()])
+
+    def set_paper(self, p):
         self.proof.setChecked(False)
         self.media.setCurrentText(p.media)
         self.update_media()
@@ -348,7 +377,7 @@ class Window(W.QMainWindow):
         self.profile.setToolTip(p.profile)
         modified = p != self.recipes[self.preset.currentIndex()]
         self.preset.setToolTip(
-            "Preset modified • Save as a new paper to keep changes"
+            "Preset modified • Save as a new paper to reuse these settings"
             if modified
             else p.name
         )
@@ -666,17 +695,27 @@ class Window(W.QMainWindow):
             event.ignore()
             self.notice.setText("Wait for the current operation to finish")
         else:
+            layout = asdict(self.layout_spec())
+            del layout["pan"], layout["turns"]
+            setup = {
+                "preset": asdict(self.recipes[self.preset.currentIndex()]),
+                "paper": asdict(self.paper()),
+                "layout": layout,
+                "linked": self.link.isChecked(),
+            }
+            self.settings.setValue("lastSetup", json.dumps(setup))
+            self.settings.setValue("host", self.host.text().strip())
             event.accept()
 
 
-def run(path, paper, layout):
+def run(path, paper, options):
     import os
 
     if os.environ.get("WAYLAND_DISPLAY"):
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = W.QApplication([])
     style_app(app)
-    window = Window(path, paper, layout)
+    window = Window(path, paper, options=options)
     window.show()
     return app.exec()
 

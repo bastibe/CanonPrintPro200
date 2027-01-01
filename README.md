@@ -127,6 +127,13 @@ current layout.
 5. Under **Paper preset**, click **Save as…** and give the file a descriptive
    name such as `Photo Luster High.toml`. The filename becomes the preset name.
 
+When you close the window, CanonPrint remembers the printer address, paper
+and colour settings, sheet size, borderless options, orientation, scale and
+margins. It restores even unsaved changes without writing to your preset file.
+The photo, rotation, pan and soft proof reset on startup. Explicit launch
+options override the remembered settings. Command-line exports always use
+the documented defaults for unspecified options.
+
 **Modified preset** means the controls differ from the selected preset.
 Save your changes before choosing another preset. **Load TOML…** opens a
 saved preset. CanonPrint remembers saved and imported file paths. A TOML file

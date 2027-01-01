@@ -11,16 +11,14 @@ def main():
     parser.add_argument("--export", metavar="FILE.job")
     parser.add_argument("--preset", help="Paper name or TOML file")
     parser.add_argument("--list", action="store_true")
-    parser.add_argument("--size", choices=SIZES, default="4x6")
-    parser.add_argument("--borderless", action="store_true")
-    parser.add_argument("--extension", choices=EXTENSIONS, default="Standard")
-    parser.add_argument("--fit", choices=["Fit", "Fill", "Width"], default="Fit")
-    parser.add_argument("--width", type=float, default=100)
-    parser.add_argument(
-        "--orientation", choices=["Auto", "Portrait", "Landscape"], default="Auto"
-    )
-    parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0)
-    parser.add_argument("--margin", type=float, default=0)
+    parser.add_argument("--size", choices=SIZES)
+    parser.add_argument("--borderless", action="store_true", default=None)
+    parser.add_argument("--extension", choices=EXTENSIONS)
+    parser.add_argument("--fit", choices=["Fit", "Fill", "Width"])
+    parser.add_argument("--width", type=float)
+    parser.add_argument("--orientation", choices=["Auto", "Portrait", "Landscape"])
+    parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270])
+    parser.add_argument("--margin", type=float)
     args = parser.parse_args()
     if args.list:
         for p in papers():
@@ -30,23 +28,23 @@ def main():
     try:
         p = next((p for p in papers() if p.name == args.preset), None)
         if p is None:
-            p = Paper.load(args.preset) if args.preset else Paper()
-        l = Layout(
-            args.size,
-            args.borderless,
-            args.extension,
-            args.orientation,
-            args.fit,
-            (args.margin,) * 4,
-            args.width,
-            turns=args.rotate // 90,
-        )
+            p = Paper.load(args.preset) if args.preset else None
+        options = {
+            key: value
+            for key, value in vars(args).items()
+            if key in {"size", "borderless", "extension", "orientation", "fit", "width"}
+            and value is not None
+        }
+        if args.margin is not None:
+            options["margins"] = (args.margin,) * 4
+        if args.rotate is not None:
+            options["turns"] = args.rotate // 90
         if args.export:
             if not args.photo:
                 parser.error("Choose an input photo")
             from .job import export
 
-            g = export(args.export, args.photo, p, l)
+            g = export(args.export, args.photo, p or Paper(), Layout(**options))
             source = (
                 "SVG" if args.photo.lower().endswith(".svg") else f"{g.ppi:.0f} ppi"
             )
@@ -54,7 +52,7 @@ def main():
         else:
             from .ui import run
 
-            return run(args.photo, p, l)
+            return run(args.photo, p, options)
     except Exception as e:  # noqa: BLE001
         parser.error(str(e))
 
