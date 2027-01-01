@@ -92,22 +92,26 @@ class Preview(QWidget):
             p.setClipRect(QRectF(*g.clip))
             p.drawImage(QRectF(*g.photo), self.image)
             p.restore()
-            if self.borderless:
-                p.setPen(QPen(QColor("#fff2b6"), 0, Qt.DashLine))
-                p.drawRect(sheet)
-            else:
-                p.setPen(QPen(QColor("#949da4"), 0, Qt.DotLine))
-                p.drawRect(QRectF(*g.raster))
+            # Draw in screen coordinates so the guide stays legible at any scale.
+            edge = p.transform().mapRect(sheet)
+            limit = p.transform().mapRect(QRectF(*g.raster))
             p.resetTransform()
+            p.setPen(QPen(Qt.black, 1.5))
+            p.drawRect(edge)
+            p.setPen(QPen(Qt.white, 1.5, Qt.DashLine, Qt.FlatCap))
+            p.drawRect(edge)
+            if not self.borderless:
+                p.setPen(QPen(QColor("#697178"), 1, Qt.DotLine))
+                p.drawRect(limit)
             p.setPen(QColor("#bec6cb"))
             p.drawText(
-                QRectF(0, self.height() - 30, self.width(), 22),
-                Qt.AlignCenter,
+                QRectF(0, self.height() - 42, self.width(), 42),
+                Qt.AlignCenter | Qt.TextWordWrap,
                 f"{w / 100:g} × {h / 100:g} mm    ·    "
                 + (
-                    "Dashed line is the cut edge"
+                    "Dashed line is the paper edge"
                     if self.borderless
-                    else "Dotted line is the printable area"
+                    else "Dashed: paper edge   ·   Dotted: printable area"
                 ),
             )
 

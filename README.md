@@ -175,13 +175,13 @@ that rectangle fits inside the printable area.
 
 ### Margins and borderless extension
 
+The **black and white dashed line** marks the physical paper edge in both modes.
 On a bordered sheet, the **dotted line** marks the printer's printable limit.
 Margins are measured from the sheet edge in millimetres. A requested margin
 smaller than the printer's minimum uses that minimum. **Link margins** changes
 all four together. Clear it to adjust top, bottom, left and right separately.
 
-On a borderless sheet, the **dashed line** marks the physical paper edge.
-The preview can show image content beyond that line. This extra image helps
+On a borderless sheet, the preview can show image content beyond the dashed line. This extra image helps
 cover the edges if the paper shifts slightly. A zero margin allows extension.
 A positive margin reserves white space on that side.
 

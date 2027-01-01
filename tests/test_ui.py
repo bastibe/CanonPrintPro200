@@ -124,3 +124,28 @@ def test_drop_pan_and_status(tmp_path, monkeypatch, suffix):
     assert btn.width() >= btn.fontMetrics().horizontalAdvance(btn.text()) + 26
     assert not window.levels.visibleRegion().isEmpty()
     window.close()
+
+
+@pytest.mark.parametrize("borderless", [False, True])
+@pytest.mark.parametrize("background", ["black", "white"])
+def test_a3_fit_paper_edge(borderless, background):
+    from PySide6.QtGui import QImage
+
+    from canonprint.preview import Preview
+
+    app = W.QApplication.instance() or W.QApplication([])
+    view = Preview()
+    view.resize(600, 700)
+    image = QImage(297, 420, QImage.Format_RGB32)
+    image.fill(background)
+    layout = Layout(size="A3", borderless=borderless, fit="Fit")
+    view.show_photo(image, layout.geometry(297, 420), layout)
+    app.processEvents()
+    result = view.grab().toImage()
+    # Portrait paper is height-limited, with its top edge at y=44.
+    dpr = result.devicePixelRatio()
+    row = [
+        result.pixelColor(x, round(44 * dpr)).lightness()
+        for x in range(round(200 * dpr), round(400 * dpr))
+    ]
+    assert row.count(0) > 20 and row.count(255) > 20
