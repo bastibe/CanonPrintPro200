@@ -27,10 +27,22 @@ def lanczos_axis(a, axis, origin, length, scale, offset=0):
     return np.moveaxis(out, 0, axis)
 
 
-def panels(path, center, size):
+def panels(path, center, size, crop24=False):
     im, profile = load(path)
     if not is_srgb(profile) or not profile:
         raise ValueError("Use a tagged sRGB original")
+    if crop24:
+        # Keep original photosites and express the ROI in cropped coordinates.
+        if im.width < 6000 or im.height < 4000:
+            raise ValueError("A native 6000 × 4000 crop requires a larger source")
+        left, top = (im.width - 6000) // 2, (im.height - 4000) // 2
+        center = (
+            (center[0] * im.width - left) / 6000,
+            (center[1] * im.height - top) / 4000,
+        )
+        im = im.crop(left, top, 6000, 4000)
+    if size == "A3+":
+        size = "329x483mm"
     g = Layout(size=size, borderless=True, fit="Fill").geometry(im.width, im.height)
     target = g.pixels[::-1] if g.landscape else g.pixels
 
@@ -70,10 +82,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("photo", type=Path)
     parser.add_argument("--center", nargs=2, type=float, default=(0.495, 0.51))
-    parser.add_argument("--size", choices=["4x6", "A3"], default="A3")
+    parser.add_argument("--size", choices=["4x6", "A3", "A3+"], default="A3")
+    parser.add_argument(
+        "--crop24", action="store_true", help="Use a native central 6000 × 4000 crop"
+    )
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True, parents=True)
-    photos, profile = panels(args.photo, args.center, args.size)
-    tag = "U3" if args.size == "A3" else "U"
-    key = proof(tag, photos, profile, random.Random(930127 if tag == "U3" else 54932))
+    photos, profile = panels(args.photo, args.center, args.size, args.crop24)
+    tag, seed = {"A3+": ("U6", 1039246), "A3": ("U3", 930127), "4x6": ("U", 54932)}[
+        args.size
+    ]
+    key = proof(tag, photos, profile, random.Random(seed))
     (OUT / f"{tag}-key.txt").write_text("\n".join(key) + "\n")

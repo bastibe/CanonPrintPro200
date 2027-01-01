@@ -121,3 +121,13 @@ encoded bicubic resize with linear-light bicubic, triangle and Lanczos3.
 The last uses a separate six-tap separable implementation since libvips
 resize switches to bicubic for Lanczos enlargement. No sharpening is used.
 The layout, private outputs and blind assessment procedure match sheet T.
+
+### Sheet U6
+
+    .venv/bin/python experiments/enlarge.py experiments/2026-05-26-DSCF1039_2.jpg --size A3+ --crop24 --center .595 .410
+
+The central 6000 × 4000 pixels simulate a 24 MP original without prefiltering.
+The coordinates refer to the full input, keeping the centre of U5. At A3+
+(329 × 483 mm), borderless Standard Fill gives a 11790 × 7860 image before
+clipping, a 1.965× enlargement. The four independently shuffled crops on
+the 4×6 proof use the same interpolators as U5. No sharpening is applied.
