@@ -1,6 +1,7 @@
 import os
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
+import pytest
 import pyvips as v
 
 from canonprint.ui import Layout, Paper, W, Window
@@ -46,7 +47,8 @@ def test_controls(tmp_path, monkeypatch):
     window.close()
 
 
-def test_drop_pan_and_status(tmp_path, monkeypatch):
+@pytest.mark.parametrize("suffix", ["JPG", "SVG"])
+def test_drop_pan_and_status(tmp_path, monkeypatch, suffix):
     from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
     from PySide6.QtGui import QDragEnterEvent, QDropEvent
     from PySide6.QtTest import QTest
@@ -58,8 +60,13 @@ def test_drop_pan_and_status(tmp_path, monkeypatch):
     app = W.QApplication.instance() or W.QApplication([])
     style_app(app)
     assert not app.windowIcon().pixmap(64).isNull()
-    path = tmp_path / "photo.JPG"
-    v.Image.black(90, 60, bands=3).copy(interpretation="srgb").write_to_file(str(path))
+    path = tmp_path / f"photo.{suffix}"
+    if suffix == "SVG":
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 60"/>')
+    else:
+        v.Image.black(90, 60, bands=3).copy(interpretation="srgb").write_to_file(
+            str(path)
+        )
     window = Window(None, Paper(mode="Printer"), Layout(borderless=True))
     window.show()
     window.host.setText("127.0.0.1")
@@ -77,6 +84,8 @@ def test_drop_pan_and_status(tmp_path, monkeypatch):
     app.processEvents()
     assert window.photo == str(path) and window.host.text() == "127.0.0.1"
     assert not window.host.acceptDrops() and not window.profile.acceptDrops()
+    if suffix == "SVG":
+        assert "Vector" in window.summary.text() and "ppi" not in window.summary.text()
     view = window.view
     view.repaint()
     center = view.rect().center()

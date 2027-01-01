@@ -361,12 +361,14 @@ class Window(W.QMainWindow):
             g = l.geometry(*self.dims)
             self.view.show_photo(self.im, g, l)
             validate_job(p, l)
-            text = f"{g.photo[2] / 100:.1f} × {g.photo[3] / 100:.1f} mm photo   ·   {g.ppi:.0f} ppi   ·   600 dpi / RGB12   ·   {p.mode}"
+            vector = Path(self.photo).suffix.lower() == ".svg"
+            resolution = "Vector" if vector else f"{g.ppi:.0f} ppi"
+            text = f"{g.photo[2] / 100:.1f} × {g.photo[3] / 100:.1f} mm photo   ·   {resolution}   ·   600 dpi / RGB12   ·   {p.mode}"
             if modified:
                 text += "   ·   Modified preset"
             if self.proof.isChecked() and self.proof_recipe != p:
                 text += "   ·   Refresh soft proof"
-            if g.ppi < 200:
+            if not vector and g.ppi < 200:
                 text += "   ·   Low source resolution"
             if g.photo[2] > g.clip[2] + 1 or g.photo[3] > g.clip[3] + 1:
                 text += "   ·   Cropped"
@@ -436,7 +438,7 @@ class Window(W.QMainWindow):
             return None
         path = Path(urls[0].toLocalFile())
         if (
-            path.suffix.lower() in {".jpg", ".jpeg", ".png", ".tiff", ".tif"}
+            path.suffix.lower() in {".jpg", ".jpeg", ".png", ".tiff", ".tif", ".svg"}
             and path.is_file()
         ):
             return str(path)
@@ -457,7 +459,7 @@ class Window(W.QMainWindow):
             self,
             "Open photograph",
             "",
-            "Images (*.jpg *.jpeg *.tif *.tiff *.png *.JPG *.JPEG *.TIFF *.TIF *.PNG)",
+            "Images (*.jpg *.jpeg *.tif *.tiff *.png *.JPG *.JPEG *.TIFF *.TIF *.PNG *.svg *.SVG)",
         )
         if path:
             self.open_photo(path)
@@ -485,7 +487,9 @@ class Window(W.QMainWindow):
             self.proofed = bool(proof)
             self.proof_recipe = proof
             self.filename.setText(
-                f"{Path(path).name}    {self.dims[0]} × {self.dims[1]}   ·   "
+                f"{Path(path).name}    SVG   ·   sRGB"
+                if Path(path).suffix.lower() == ".svg"
+                else f"{Path(path).name}    {self.dims[0]} × {self.dims[1]}   ·   "
                 + ("Embedded ICC" if embedded else "Assumed sRGB")
             )
             self.notice.setText(

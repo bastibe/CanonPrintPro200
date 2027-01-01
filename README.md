@@ -82,7 +82,7 @@ This walkthrough makes a bordered 4×6 print. You can stop after step 4
 to try the entire rendering process without using paper or ink.
 
 1. **Open a photo.** Click **Open photo…**, press **Ctrl+O** or drop one
-   local RGB JPEG, TIFF or PNG anywhere on the window. Export a RAW file
+   local JPEG, TIFF, PNG or SVG anywhere on the window. Export a RAW file
    from your photo editor first. Embed the image's colour profile if possible.
 2. **Choose the paper.** Select the stock you're using under **Paper preset**.
    The initial Hahnemühle preset needs a [separate ICC profile](#paper-presets).
@@ -207,6 +207,17 @@ and feed requirements as well, especially for heavy and fine-art papers.
   borderless mode, also check the dashed line for content lost to overhang.
 - **White edges on sheet** means part of the borderless sheet is uncovered.
   Try **Fill**, zero margins and **Centre**. Increase zoom if needed.
+
+## SVG artwork
+
+Open a self-contained SVG just like a photo. Use **Width** to set an exact
+print width in millimetres. **Fit** and **Fill** scale the artwork to the
+available area. CanonPrint renders the SVG directly at the selected print
+size at 600 dpi, independently of the preview. It treats the result as sRGB,
+flattens transparency onto white and skips photographic sharpening.
+
+Embed linked images and install the fonts used by the artwork, or convert
+text to paths. Embedded bitmaps still have their original resolution.
 
 ## Colour management
 

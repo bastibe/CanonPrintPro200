@@ -47,7 +47,10 @@ def main():
             from .job import export
 
             g = export(args.export, args.photo, p, l)
-            print(f"Saved {args.export} • {g.pixels} • {g.ppi:.0f} ppi")
+            source = (
+                "SVG" if args.photo.lower().endswith(".svg") else f"{g.ppi:.0f} ppi"
+            )
+            print(f"Saved {args.export} • {g.pixels} • {source}")
         else:
             from .ui import run
 

@@ -10,6 +10,7 @@ from .render import load, pixels16, resample
 
 def thumbnail(path, proof=None):
     im, profile = load(path)
+    embedded = profile is not None
     size = im.width, im.height
     scale = min(1, 1500 / max(size))
     small, profile = resample((im, profile), *(max(1, round(n * scale)) for n in size))
@@ -25,7 +26,7 @@ def thumbnail(path, proof=None):
     return (
         QImage(data.data, w, h, 3 * w, QImage.Format_RGB888).copy(),
         size,
-        bool(im.get_typeof("icc-profile-data")),
+        embedded,
     )
 
 

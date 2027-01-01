@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from pathlib import Path
 
 import numpy as np
 import pyvips as v
@@ -6,7 +7,32 @@ import pyvips as v
 from .colour import is_srgb, transform
 
 
+class Svg:
+    """Keep the original artwork for independent preview and print renders."""
+
+    def __init__(self, path):
+        # Buffer loading gives the document no base path for external files.
+        self.data = Path(path).read_bytes()
+        header = self._open(1)
+        # libvips rounds SVG dimensions to whole pixels. Probe a larger
+        # header for fractional viewBoxes and physical units without drawing.
+        self.scale = max(1, 20000 / max(header.width, header.height))
+        header = self._open(self.scale)
+        self.width, self.height = header.width, header.height
+
+    def _open(self, scale):
+        return v.Image.svgload_buffer(self.data, scale=scale, fail_on="error")
+
+    def render(self, width, height):
+        scale = max(width / self.width, height / self.height)
+        im = self._open(self.scale * scale)
+        # Account for rounding of the independent layout edges.
+        return im.gravity("centre", width, height).flatten(background=[255] * 3)
+
+
 def load(path):
+    if Path(path).suffix.lower() == ".svg":
+        return Svg(path), None
     im = v.Image.new_from_file(str(path), fail_on="error").autorot()
     if im.format not in ("uchar", "ushort") or im.interpretation not in (
         "srgb",
@@ -60,13 +86,19 @@ def _sharpen(light):
     return light * (gain > 1.25).ifthenelse(1.25, gain)
 
 
-def resample(image, width, height, *, unmanaged=False):
+def resample(image, width, height, *, unmanaged=False, turns=0):
     """Return a lazy raster and the profile for its encoded RGB16 pixels.
 
     Float scRGB stays linear until the final strip read. The XYZ path
     returns to the embedded profile before the normal print transform.
     """
     im, profile = image
+    if isinstance(im, Svg):
+        if turns % 2:
+            width, height = height, width
+        return rgb16(rotate(im.render(width, height), turns)), None
+    if turns:
+        im = rotate(im, turns)
     scale = width / im.width
     vertical = height / im.height
     if width == im.width and height == im.height:
@@ -105,8 +137,6 @@ def rotate(im, n):
 
 
 def strips(image, paper, layout, g, progress):
-    im, profile = image
-    im = rotate(im, layout.turns)
     w, h = g.pixels
     if g.landscape:
         w, h = h, w
@@ -129,7 +159,7 @@ def strips(image, paper, layout, g, progress):
     if min(cw, ch) < 1:
         raise ValueError("Empty image")
     im, profile = resample(
-        (im, profile), x2 - x, y2 - y, unmanaged=paper.mode == "Unmanaged"
+        image, x2 - x, y2 - y, unmanaged=paper.mode == "Unmanaged", turns=layout.turns
     )
     im = im.crop(i - x, j - y, cw, ch)
     if g.landscape:
