@@ -147,3 +147,12 @@ crop as U9. Each panel starts with linear-light bicubic enlargement at
 A3+ scale. Compare the untreated reference with the three masked bands
 from sheet S at 30% nominal gain. The 80-pixel context is removed after
 filtering. The independently shuffled key stays in the private directory.
+
+### Sheet U11
+
+Run `.venv/bin/python experiments/station.py --magic` to replace only the
+0.93 cycles/mm panel of U10 with linear-light Magic Kernel Sharp 2013.
+The separable reconstruction uses a quadratic B-spline with the discrete
+[-1, 6, -1]/4 prefilter, following [Costella](https://johncostella.com/magic/mks.pdf).
+No additional output sharpening is applied to that panel. The seed and
+remaining crops are unchanged, so do not reveal either key before judging.
