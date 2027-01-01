@@ -83,9 +83,6 @@ class Preview(QWidget):
             )
             p.scale(self.scale, self.scale)
             sheet = QRectF(0, 0, w, h)
-            p.fillRect(
-                sheet.translated(5 / self.scale, 6 / self.scale), QColor("#40000000")
-            )
             p.fillRect(sheet, Qt.white)
             p.setRenderHint(QPainter.SmoothPixmapTransform)
             p.save()
