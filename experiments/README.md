@@ -105,3 +105,13 @@ linear-light triangular downsampling. Compare the untreated reference with
 0.93 cycles/mm at 30% and 50% nominal gain and 0.46 cycles/mm at 30%.
 The gain is applied before the local extrema and multiplicative limits.
 The independently shuffled key is saved in `.private/proofs/T-key.txt`.
+
+### Sheet U
+
+Run `.venv/bin/python experiments/enlarge.py photo.jpg` with a tagged sRGB
+photo small enough to require enlargement. The original 1620 × 1080 church
+JPEG produces a 3733 × 2488 image before cropping. Compare the current
+encoded bicubic resize with linear-light bicubic, triangle and Lanczos3.
+The last uses a separate six-tap separable implementation since libvips
+resize switches to bicubic for Lanczos enlargement. No sharpening is used.
+The layout, private outputs and blind assessment procedure match sheet T.
