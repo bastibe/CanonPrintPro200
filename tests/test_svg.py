@@ -1,5 +1,8 @@
+import base64
+
 import numpy as np
 import pytest
+import pyvips as v
 
 from canonprint.job import export
 from canonprint.model import Layout, Paper
@@ -44,3 +47,27 @@ def test_svg_mm(tmp_path):
     )
     im, _ = load(path)
     assert im.width / im.height == pytest.approx(0.5, abs=0.0001)
+
+
+def large_svg(path, comments):
+    # Valid JPEG comment segments push one attribute above 10 MB without
+    # depending on a large photo fixture or decoding millions of pixels.
+    jpeg = (v.Image.black(2, 2, bands=3) + [255, 0, 0]).cast("uchar").jpegsave_buffer()
+    comment = bytes.fromhex("ff fe ff ff") + b"a" * 65533
+    jpeg = jpeg[:2] + comment * comments + jpeg[2:]
+    path.write_bytes(
+        b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100">'
+        b'<image width="100" height="100" xlink:href="data:image/jpeg;base64,'
+        + base64.b64encode(jpeg)
+        + b'"/></svg>'
+    )
+
+
+def test_large_embedded_jpeg(tmp_path):
+    path = tmp_path / "embedded.svg"
+    large_svg(path, 120)
+    preview, _, _ = thumbnail(path)
+    assert preview.pixelColor(750, 750).red() > 250
+    assert preview.pixelColor(750, 750).green() < 5
+    out, _ = resample(load(path), 2000, 2000)
+    np.testing.assert_allclose(out(1000, 1000), [65535, 0, 0], atol=514)

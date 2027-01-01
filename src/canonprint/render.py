@@ -13,7 +13,21 @@ class Svg:
     def __init__(self, path):
         # Buffer loading gives the document no base path for external files.
         self.data = Path(path).read_bytes()
-        header = self._open(1)
+        self.large_xml = False
+        try:
+            header = self._open(1)
+        except v.Error as exc:
+            # A single base64 image can exceed libxml2's attribute buffer.
+            # Only retry this specific limit, never malformed XML or entities.
+            if (
+                "Buffer size limit exceeded" not in str(exc)
+                or b"data:image/" not in self.data
+                or b"<!ENTITY" in self.data
+                or b"\x00" in self.data
+            ):
+                raise
+            self.large_xml = True
+            header = self._open(1)
         # libvips rounds SVG dimensions to whole pixels. Probe a larger
         # header for fractional viewBoxes and physical units without drawing.
         self.scale = max(1, 20000 / max(header.width, header.height))
@@ -21,7 +35,9 @@ class Svg:
         self.width, self.height = header.width, header.height
 
     def _open(self, scale):
-        return v.Image.svgload_buffer(self.data, scale=scale, fail_on="error")
+        return v.Image.svgload_buffer(
+            self.data, scale=scale, fail_on="error", unlimited=self.large_xml
+        )
 
     def render(self, width, height):
         scale = max(width / self.width, height / self.height)
