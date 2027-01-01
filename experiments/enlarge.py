@@ -5,7 +5,7 @@ import random
 from pathlib import Path
 
 import numpy as np
-from proofs import OUT, H, W, proof, rgb16
+from proofs import BANDS, OUT, PAD, PPMM, H, W, proof, proof_correction, rgb16
 
 from canonprint.colour import is_srgb, transform
 from canonprint.model import Layout
@@ -27,7 +27,7 @@ def lanczos_axis(a, axis, origin, length, scale, offset=0):
     return np.moveaxis(out, 0, axis)
 
 
-def panels(path, center, size, crop24=False, panel_size=(W, H)):
+def panels(path, center, size, crop24=False, panel_size=(W, H), *, sharpen=False):
     width, height = panel_size
     im, profile = load(path)
     if not is_srgb(profile) or not profile:
@@ -60,13 +60,36 @@ def panels(path, center, size, crop24=False, panel_size=(W, H)):
     if not (0 <= x <= w - width and 0 <= y <= h - height):
         raise ValueError("Move the crop centre farther from the image boundary")
     print("Enlargement", im.width, im.height, "to", w, h, "crop", x, y)
-    original, _ = resample((im, profile), w, h)
-    choices = {
-        "Encoded bicubic (current)": pixels16(original.crop(x, y, width, height))
-    }
     srgb = im.icc_transform("srgb", embedded=True, depth=16, intent="relative")
     light = srgb.colourspace("scrgb")
     with transform(bytes(srgb.get("icc-profile-data")), profile, bpc=False) as back:
+        if sharpen:
+            # Filter with neighbouring image data, not a reflected crop boundary.
+            rgb = (
+                light.resize(sx, vscale=sy, kernel="cubic")
+                .crop(x - PAD, y - PAD, width + 2 * PAD, height + 2 * PAD)
+                .numpy()
+            )
+            lum = rgb @ np.array([0.2126, 0.7152, 0.0722], dtype="f")
+
+            def panel(a):
+                return back(rgb16(a[PAD:-PAD, PAD:-PAD]))
+
+            choices = {"Linear bicubic": panel(rgb)}
+            for band in BANDS:
+                freq = PPMM * np.sqrt(
+                    np.log(9) / (2 * np.pi**2 * (band[1] ** 2 - band[0] ** 2))
+                )
+                delta = proof_correction(lum, band, gain=0.30)
+                ratio = np.clip(1 + delta / np.maximum(lum, 0.001), 0.75, 1.25)
+                choices[f"Linear bicubic + {freq:.2f} cycles/mm at 30%"] = panel(
+                    rgb * ratio[:, :, None]
+                )
+            return choices, profile
+        original, _ = resample((im, profile), w, h)
+        choices = {
+            "Encoded bicubic (current)": pixels16(original.crop(x, y, width, height))
+        }
         for name, k in [("Linear bicubic", "cubic"), ("Linear triangle", "linear")]:
             patch = light.resize(sx, vscale=sy, kernel=k).crop(x, y, width, height)
             choices[name] = back(pixels16(patch))

@@ -139,3 +139,11 @@ the 4×6 proof use the same interpolators as U5. No sharpening is applied.
 Use the full 5960 × 3973 image for A3+ Standard borderless Fill. Portrait
 panels cover 1040 × 1610 raster pixels each, keeping the statue and both
 tiers of arches in the comparison. The sheet itself remains bordered 4×6.
+
+### Sheet U10
+
+Run `.venv/bin/python experiments/station.py --sharpen` for the same station
+crop as U9. Each panel starts with linear-light bicubic enlargement at
+A3+ scale. Compare the untreated reference with the three masked bands
+from sheet S at 30% nominal gain. The 80-pixel context is removed after
+filtering. The independently shuffled key stays in the private directory.
